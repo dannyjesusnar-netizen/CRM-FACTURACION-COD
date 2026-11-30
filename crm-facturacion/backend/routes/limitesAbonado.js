@@ -9,15 +9,16 @@ router.use(requireAuth);
 // Deuda pendiente HOY, sumada entre todas las personas de una categoría —
 // solo de contexto en Configuración, para que Gerencia vea cuánto le
 // afectaría bajar el tope antes de guardarlo (no se usa para validar
-// ninguna venta, eso lo hace utils/limitesAbonado.js por persona). Solo
-// cuenta ventas con atribución explícita (atribuido_a), igual que
-// validarLimiteAbonado — una venta normal a un cliente que se quedó a
-// nombre de quien la registró no entra aquí.
+// ninguna venta, eso lo hace utils/limitesAbonado.js por persona). Mismo
+// criterio que deudaPendienteDe/staffDeCliente: solo cuenta cuando el
+// Cliente de la venta es, por su documento, esa misma persona comprando
+// para sí misma — nada que ver con "Atribuir venta a" (eso es del Ranking).
 function deudaPendienteDeCategoria(categoria) {
   const porPersona = (tabla) => `
-    SELECT atribuido_a AS persona, SUM(total - monto_pagado) AS saldo
-    FROM ${tabla} WHERE forma_pago = 'abonado' AND estado = 'emitido' AND atribuido_a IS NOT NULL${tabla === 'invoices' ? " AND tipo_comprobante != 'nota_credito'" : ''}
-    GROUP BY persona
+    SELECT c.numero_documento AS dni, SUM(${tabla}.total - ${tabla}.monto_pagado) AS saldo
+    FROM ${tabla} JOIN clients c ON c.id = ${tabla}.client_id
+    WHERE ${tabla}.forma_pago = 'abonado' AND ${tabla}.estado = 'emitido' AND c.tipo_documento = 'DNI'${tabla === 'invoices' ? ` AND ${tabla}.tipo_comprobante != 'nota_credito'` : ''}
+    GROUP BY c.numero_documento
   `;
   const { t } = db.prepare(`
     SELECT COALESCE(SUM(d.saldo), 0) AS t FROM (
@@ -25,8 +26,8 @@ function deudaPendienteDeCategoria(categoria) {
       UNION ALL
       SELECT * FROM (${porPersona('notas_venta')})
     ) d
-    JOIN users u ON u.id = d.persona
-    WHERE u.categoria_staff = ?
+    JOIN users u ON u.dni = d.dni
+    WHERE u.categoria_staff = ? AND u.activo = 1
   `).get(categoria);
   return t;
 }

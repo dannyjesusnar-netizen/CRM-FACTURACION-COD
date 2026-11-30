@@ -3012,10 +3012,10 @@ export default function Configuracion() {
                   <h3 style={{ marginTop: 0 }}>Límite de venta al crédito (abonado)</h3>
                   <p style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: -8 }}>
                     Monto máximo de deuda pendiente (ventas "abonado" sin cobrar del todo) que se le permite acumular a
-                    cada categoría de personal. Solo cuenta cuando la venta se le atribuye a propósito a esa persona en
-                    "Atribuir venta a" al registrarla — una venta normal a un cliente, que se deja en "Yo (vendedor)",
-                    no le resta crédito a quien la registra. Si una nueva venta al crédito atribuida a esa persona hace
-                    que supere su tope, el sistema no deja grabarla. Déjalo vacío para no poner límite a esa categoría.
+                    cada categoría de personal. Solo cuenta cuando la venta es para esa persona misma — o sea, cuando
+                    ella es el Cliente de la Nota de Venta (compra algo para sí misma a crédito), no cuando atiende o
+                    registra una venta normal para un cliente cualquiera. Si una nueva compra propia hace que supere su
+                    tope, el sistema no deja grabarla. Déjalo vacío para no poner límite a esa categoría.
                   </p>
                   <div className="table-scroll">
                     <table className="data-table">
@@ -3064,11 +3064,11 @@ export default function Configuracion() {
                     Excepción al límite de arriba para alguien en particular — por ejemplo, un Vendedor de confianza al
                     que le quieres permitir más crédito que al resto de Vendedores. Mientras le pongas un monto acá, ese
                     es el que se usa para esa persona en vez del de su categoría. Igual que el límite por categoría,
-                    solo cuenta cuando se le atribuye la venta a propósito (no cuando alguien más registra una venta
-                    normal a un cliente). Pon <strong>0</strong> para que esa persona no pueda abonar ni un sol a su
-                    nombre, sin importar su cargo (Trainer, Supervisor o Vendedor) ni si paga su deuda — queda
-                    bloqueada hasta que le cambies el número. Déjalo vacío para quitar la excepción y que vuelva a
-                    seguir el de su categoría.
+                    solo cuenta cuando ella misma es el Cliente de la venta (compra propia a crédito). Pon{' '}
+                    <strong>0</strong> para que esa persona no pueda comprarse nada a crédito a su propio nombre, sin
+                    importar su cargo (Trainer, Supervisor o Vendedor) ni si paga su deuda — queda bloqueada hasta que
+                    le cambies el número. Déjalo vacío para quitar la excepción y que vuelva a seguir el de su
+                    categoría.
                   </p>
                   {excepcionesLimiteAbonado.length > 0 && (
                     <div className="panel" style={{ background: 'var(--surface-hover)', marginBottom: 16 }}>

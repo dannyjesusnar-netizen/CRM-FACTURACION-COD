@@ -38,39 +38,55 @@ function limiteEfectivoDe(userId, categoria) {
   return { limite: limiteDe(categoria), esPersonal: false };
 }
 
-// Deuda pendiente total (ventas "abonado" emitidas, con saldo > 0)
-// atribuida hoy a esta persona — SOLO ventas donde se le eligió
-// explícitamente en "Atribuir venta a" (columna atribuido_a), nunca por
-// defecto a quien la registró (created_by): el crédito es del cliente, no
-// de quien tipeó la venta (ver validarLimiteAbonado). Suma Notas de Venta
-// Interna (notas_venta, la única forma de vender al crédito hoy) y
-// Facturas/Boletas (invoices) por si quedó alguna "abonado" de antes de
-// que esa venta se moviera por completo a Nota de Venta Interna (ver
-// routes/invoices.js POST /).
+// Si el Cliente de una venta es, por su documento, el mismo que un
+// Trainer/Supervisor/Vendedor activo — está comprando para sí mismo (se le
+// busca y se le elige como Cliente de la nota de venta, no hace falta
+// nada más) — devuelve su id de usuario; null si es un cliente real sin
+// tope. No tiene nada que ver con "Atribuir venta a" (columna atribuido_a),
+// que es solo para el Ranking/comisión del Tablero de Ventas — ver
+// validarLimiteAbonado.
+function staffDeCliente(client) {
+  if (!client || client.tipo_documento !== 'DNI' || !client.numero_documento) return null;
+  const u = db.prepare(
+    `SELECT id FROM users WHERE dni = ? AND activo = 1 AND categoria_staff IN ('trainer', 'supervisor', 'vendedor')`
+  ).get(client.numero_documento);
+  return u ? u.id : null;
+}
+
+// Deuda pendiente total (ventas "abonado" emitidas, con saldo > 0) que esta
+// persona acumula COMO CLIENTE (ver staffDeCliente) — no como quien
+// registró o atribuyó la venta. Suma Notas de Venta Interna (notas_venta,
+// la única forma de vender al crédito hoy) y Facturas/Boletas (invoices)
+// por si quedó alguna "abonado" de antes de que esa venta se moviera por
+// completo a Nota de Venta Interna (ver routes/invoices.js POST /).
 function deudaPendienteDe(userId) {
+  if (!userId) return 0;
+  const persona = db.prepare('SELECT dni FROM users WHERE id = ?').get(userId);
+  if (!persona?.dni) return 0;
   const { t } = db.prepare(
-    `SELECT COALESCE(SUM(total - monto_pagado), 0) AS t FROM invoices
-     WHERE forma_pago = 'abonado' AND estado = 'emitido' AND tipo_comprobante != 'nota_credito'
-       AND atribuido_a = ?`
-  ).get(userId);
+    `SELECT COALESCE(SUM(i.total - i.monto_pagado), 0) AS t FROM invoices i
+     JOIN clients c ON c.id = i.client_id
+     WHERE i.forma_pago = 'abonado' AND i.estado = 'emitido' AND i.tipo_comprobante != 'nota_credito'
+       AND c.tipo_documento = 'DNI' AND c.numero_documento = ?`
+  ).get(persona.dni);
   const { t: t2 } = db.prepare(
-    `SELECT COALESCE(SUM(total - monto_pagado), 0) AS t FROM notas_venta
-     WHERE forma_pago = 'abonado' AND estado = 'emitido'
-       AND atribuido_a = ?`
-  ).get(userId);
+    `SELECT COALESCE(SUM(nv.total - nv.monto_pagado), 0) AS t FROM notas_venta nv
+     JOIN clients c ON c.id = nv.client_id
+     WHERE nv.forma_pago = 'abonado' AND nv.estado = 'emitido'
+       AND c.tipo_documento = 'DNI' AND c.numero_documento = ?`
+  ).get(persona.dni);
   return round2(t + t2);
 }
 
-// Valida que atribuirle a `userId` una venta al crédito nueva, con
-// `saldoPendienteNuevo` (total - monto pagado ahora) de saldo, no haga que
-// su deuda pendiente total supere el tope de Gerencia para su categoría
-// (Configuración → Métodos de pago → Límite de venta al crédito). `userId`
-// debe ser SIEMPRE la atribución explícita (atribuido_a) de la venta, nunca
-// quien la registró por defecto — una venta normal a un cliente no debe
-// contarle en contra a quien la tipeó, solo a quien de verdad se le
-// atribuyó a propósito. Devuelve un mensaje de error listo para el 400, o
-// null si no hay problema (incluye el caso sin tope configurado para esa
-// categoría, sin atribución explícita, o venta de Gerencia).
+// Valida que una venta al crédito nueva (de `userId`, resuelto con
+// staffDeCliente a partir del Cliente de la venta — NUNCA de quien la
+// registra ni de a quién se le atribuyó), con `saldoPendienteNuevo` (total
+// - monto pagado ahora) de saldo, no haga que su deuda pendiente total
+// supere el tope de Gerencia para su categoría (Configuración → Métodos
+// de pago → Límite de venta al crédito). Devuelve un mensaje de error
+// listo para el 400, o null si no hay problema (incluye el caso sin tope
+// configurado para esa categoría, cliente real sin tope, o venta de
+// Gerencia).
 function validarLimiteAbonado(userId, saldoPendienteNuevo) {
   if (!(saldoPendienteNuevo > 0)) return null;
   const categoria = categoriaDe(userId);
@@ -98,5 +114,5 @@ function validarLimiteAbonado(userId, saldoPendienteNuevo) {
 }
 
 module.exports = {
-  CATEGORIAS, categoriaDe, limiteDe, limiteOverrideDe, limiteEfectivoDe, deudaPendienteDe, validarLimiteAbonado,
+  CATEGORIAS, categoriaDe, limiteDe, limiteOverrideDe, limiteEfectivoDe, staffDeCliente, deudaPendienteDe, validarLimiteAbonado,
 };
