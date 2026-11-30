@@ -199,7 +199,13 @@ router.post('/', requireAccion('ventas', 'nota_venta'), requireTurnoCajaAbierto,
 
   // atribuido_a_id: igual que en invoices.js — quien registra la nota de
   // venta puede elegir que cuente para otro Trainer, Supervisor, Vendedor
-  // o Gerencia de su misma sede en el Ranking del Tablero de Ventas.
+  // o Gerencia de su misma sede en el Ranking del Tablero de Ventas. Puede
+  // ser incluso su propio id ("Yo mismo" en RegistroNotaVenta.jsx, cuando
+  // la compra es para él mismo y no para un cliente) — usuarioAtribuible no
+  // lo excluye. Eso es lo que distingue, para el límite de crédito (ver
+  // utils/limitesAbonado.js), una compra propia (cuenta en su contra) de
+  // una venta normal a un cliente (atribuidoA queda null, no cuenta en
+  // contra de nadie).
   let atribuidoA = null;
   // atribucion_tipo='referido' — mismo criterio que invoices.js POST /: se
   // eligió acá, al registrar la venta, a diferencia de una reasignación

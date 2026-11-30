@@ -371,11 +371,20 @@ export default function RegistroNotaVenta() {
                 <option value="abonado">Abonado (crédito)</option>
               </select>
             </div>
-            {entrenadores.length > 0 && (
+            {(entrenadores.length > 0 || user?.id) && (
               <div className="filter-field">
                 <label>Atribuir venta a</label>
+                {/* "Yo mismo" (value = mi propio id) es distinto de dejarlo
+                    en blanco: para el Ranking da igual (las dos cuentan
+                    para mí, ver utils/rankingPersonal.js), pero para el
+                    límite de crédito solo "Yo mismo" cuenta en mi contra —
+                    dejarlo en blanco es una venta normal a un cliente, que
+                    no debe afectar mi límite (ver utils/limitesAbonado.js). */}
                 <select value={atribuidoAId} onChange={(e) => setAtribuidoAId(e.target.value)}>
-                  <option value="">Yo (vendedor)</option>
+                  <option value="">Yo (vendedor) — venta normal a un cliente</option>
+                  {user?.id && (
+                    <option value={String(user.id)}>Yo mismo — esta compra es para mí</option>
+                  )}
                   {entrenadores.map((e) => (
                     <option key={e.id} value={e.id}>{e.full_name} ({labelStaff(e)})</option>
                   ))}
