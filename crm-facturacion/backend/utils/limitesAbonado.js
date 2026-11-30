@@ -39,9 +39,11 @@ function limiteEfectivoDe(userId, categoria) {
 }
 
 // Deuda pendiente total (ventas "abonado" emitidas, con saldo > 0)
-// atribuida hoy a esta persona — mismo criterio de atribución que el
-// Tablero de Ventas: COALESCE(atribuido_a, created_by). Suma Notas de
-// Venta Interna (notas_venta, la única forma de vender al crédito hoy) y
+// atribuida hoy a esta persona — SOLO ventas donde se le eligió
+// explícitamente en "Atribuir venta a" (columna atribuido_a), nunca por
+// defecto a quien la registró (created_by): el crédito es del cliente, no
+// de quien tipeó la venta (ver validarLimiteAbonado). Suma Notas de Venta
+// Interna (notas_venta, la única forma de vender al crédito hoy) y
 // Facturas/Boletas (invoices) por si quedó alguna "abonado" de antes de
 // que esa venta se moviera por completo a Nota de Venta Interna (ver
 // routes/invoices.js POST /).
@@ -49,12 +51,12 @@ function deudaPendienteDe(userId) {
   const { t } = db.prepare(
     `SELECT COALESCE(SUM(total - monto_pagado), 0) AS t FROM invoices
      WHERE forma_pago = 'abonado' AND estado = 'emitido' AND tipo_comprobante != 'nota_credito'
-       AND COALESCE(atribuido_a, created_by) = ?`
+       AND atribuido_a = ?`
   ).get(userId);
   const { t: t2 } = db.prepare(
     `SELECT COALESCE(SUM(total - monto_pagado), 0) AS t FROM notas_venta
      WHERE forma_pago = 'abonado' AND estado = 'emitido'
-       AND COALESCE(atribuido_a, created_by) = ?`
+       AND atribuido_a = ?`
   ).get(userId);
   return round2(t + t2);
 }
@@ -62,10 +64,13 @@ function deudaPendienteDe(userId) {
 // Valida que atribuirle a `userId` una venta al crédito nueva, con
 // `saldoPendienteNuevo` (total - monto pagado ahora) de saldo, no haga que
 // su deuda pendiente total supere el tope de Gerencia para su categoría
-// (Configuración → Métodos de pago → Límite de venta al crédito). Devuelve
-// un mensaje de error listo para el 400, o null si no hay problema (incluye
-// el caso sin tope configurado para esa categoría, o sin atribución
-// resuelta — p.ej. venta de Gerencia).
+// (Configuración → Métodos de pago → Límite de venta al crédito). `userId`
+// debe ser SIEMPRE la atribución explícita (atribuido_a) de la venta, nunca
+// quien la registró por defecto — una venta normal a un cliente no debe
+// contarle en contra a quien la tipeó, solo a quien de verdad se le
+// atribuyó a propósito. Devuelve un mensaje de error listo para el 400, o
+// null si no hay problema (incluye el caso sin tope configurado para esa
+// categoría, sin atribución explícita, o venta de Gerencia).
 function validarLimiteAbonado(userId, saldoPendienteNuevo) {
   if (!(saldoPendienteNuevo > 0)) return null;
   const categoria = categoriaDe(userId);
