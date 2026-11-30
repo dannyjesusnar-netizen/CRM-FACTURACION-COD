@@ -297,10 +297,16 @@ router.post('/', requireAccion('ventas', 'nota_venta'), requireTurnoCajaAbierto,
   // resto queda como saldo pendiente en /notas-venta/deudas.
   const montoPagado = esAbonado ? Math.min(total, Math.max(0, round2(Number(montoPagadoBody || 0)))) : total;
 
-  // Tope de deuda pendiente por categoría de personal — mismo criterio que
-  // invoices.js POST / (ver utils/limitesAbonado.js).
+  // Tope de deuda pendiente por categoría de personal (ver
+  // utils/limitesAbonado.js) — se valida SOLO cuando el vendedor elige
+  // explícitamente a un Trainer/Supervisor/Vendedor en "Atribuir venta a".
+  // Una venta normal a un cliente, que se queda en el valor por defecto "Yo
+  // (vendedor)" (atribuidoA null), no debe contarle en contra al vendedor
+  // que simplemente la registró — el crédito es del cliente, no de quien
+  // tipea la venta. validarLimiteAbonado(null, ...) ya devuelve null sin
+  // validar nada.
   if (esAbonado) {
-    const errorLimite = validarLimiteAbonado(atribuidoA || req.user?.id, round2(total - montoPagado));
+    const errorLimite = validarLimiteAbonado(atribuidoA, round2(total - montoPagado));
     if (errorLimite) return res.status(400).json({ error: errorLimite });
   }
 

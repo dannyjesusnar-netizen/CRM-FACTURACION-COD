@@ -9,11 +9,14 @@ router.use(requireAuth);
 // Deuda pendiente HOY, sumada entre todas las personas de una categoría —
 // solo de contexto en Configuración, para que Gerencia vea cuánto le
 // afectaría bajar el tope antes de guardarlo (no se usa para validar
-// ninguna venta, eso lo hace utils/limitesAbonado.js por persona).
+// ninguna venta, eso lo hace utils/limitesAbonado.js por persona). Solo
+// cuenta ventas con atribución explícita (atribuido_a), igual que
+// validarLimiteAbonado — una venta normal a un cliente que se quedó a
+// nombre de quien la registró no entra aquí.
 function deudaPendienteDeCategoria(categoria) {
   const porPersona = (tabla) => `
-    SELECT COALESCE(atribuido_a, created_by) AS persona, SUM(total - monto_pagado) AS saldo
-    FROM ${tabla} WHERE forma_pago = 'abonado' AND estado = 'emitido'${tabla === 'invoices' ? " AND tipo_comprobante != 'nota_credito'" : ''}
+    SELECT atribuido_a AS persona, SUM(total - monto_pagado) AS saldo
+    FROM ${tabla} WHERE forma_pago = 'abonado' AND estado = 'emitido' AND atribuido_a IS NOT NULL${tabla === 'invoices' ? " AND tipo_comprobante != 'nota_credito'" : ''}
     GROUP BY persona
   `;
   const { t } = db.prepare(`
