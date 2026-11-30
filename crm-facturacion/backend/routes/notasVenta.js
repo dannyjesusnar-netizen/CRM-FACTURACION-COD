@@ -7,7 +7,7 @@ const { siguienteNumero } = require('../utils/series');
 const { resolverDescuentoPct } = require('../utils/descuentos');
 const { resolverDescuentoItemPct } = require('../utils/promociones');
 const { usuarioAtribuible } = require('../utils/atribucion');
-const { validarLimiteAbonado } = require('../utils/limitesAbonado');
+const { validarLimiteAbonado, staffDeCliente } = require('../utils/limitesAbonado');
 const { consumirStock, incrementarStock, StockInsuficienteError } = require('../utils/stock');
 const { buildNotaVentaPdf } = require('../utils/pdf');
 const { hoyPeru } = require('../utils/fechas');
@@ -298,15 +298,17 @@ router.post('/', requireAccion('ventas', 'nota_venta'), requireTurnoCajaAbierto,
   const montoPagado = esAbonado ? Math.min(total, Math.max(0, round2(Number(montoPagadoBody || 0)))) : total;
 
   // Tope de deuda pendiente por categoría de personal (ver
-  // utils/limitesAbonado.js) — se valida SOLO cuando el vendedor elige
-  // explícitamente a un Trainer/Supervisor/Vendedor en "Atribuir venta a".
-  // Una venta normal a un cliente, que se queda en el valor por defecto "Yo
-  // (vendedor)" (atribuidoA null), no debe contarle en contra al vendedor
-  // que simplemente la registró — el crédito es del cliente, no de quien
-  // tipea la venta. validarLimiteAbonado(null, ...) ya devuelve null sin
-  // validar nada.
+  // utils/limitesAbonado.js) — nada que ver con "Atribuir venta a" (eso es
+  // solo para el Ranking/comisión, ver más arriba). El tope es de quien
+  // compra: si el Cliente de esta nota de venta es, por su documento, un
+  // Trainer/Supervisor/Vendedor activo (compra para sí mismo — se le busca
+  // y se le elige como Cliente, no hace falta nada más), se valida su
+  // deuda acumulada contra su tope. Si el cliente es un tercero real (como
+  // cualquier cliente normal), no hay tope — nunca cuenta en contra de
+  // quien registra la venta.
   if (esAbonado) {
-    const errorLimite = validarLimiteAbonado(atribuidoA, round2(total - montoPagado));
+    const staffComprador = staffDeCliente(client);
+    const errorLimite = validarLimiteAbonado(staffComprador, round2(total - montoPagado));
     if (errorLimite) return res.status(400).json({ error: errorLimite });
   }
 
