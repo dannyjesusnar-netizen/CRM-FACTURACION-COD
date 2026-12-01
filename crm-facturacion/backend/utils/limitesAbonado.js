@@ -1,7 +1,17 @@
 const db = require('../db');
 const { round2 } = require('./cajaCalculos');
+const { hoyPeru } = require('./fechas');
 
 const CATEGORIAS = ['trainer', 'supervisor', 'vendedor'];
+
+// Primer día del mes actual (hora de Perú), como corte para deudaPendienteDe
+// — a pedido: el tope de crédito es por mes, no de por vida. La deuda de
+// meses anteriores se sigue cobrando aparte (descuento/gestión de cobranza
+// normal, ver Cuentas por Cobrar), pero ya no debe bloquearle una compra
+// nueva de ESTE mes a alguien que se puso al día con su tope de antes.
+function inicioMesPeru() {
+  return `${hoyPeru().slice(0, 7)}-01`;
+}
 
 // Categoría de personal (users.categoria_staff) a la que pertenece el
 // atribuido de una venta al crédito, para saber qué tope de
@@ -53,9 +63,12 @@ function staffDeCliente(client) {
   return u ? u.id : null;
 }
 
-// Deuda pendiente total (ventas "abonado" emitidas, con saldo > 0) que esta
-// persona acumula COMO CLIENTE (ver staffDeCliente) — no como quien
-// registró o atribuyó la venta. Suma Notas de Venta Interna (notas_venta,
+// Deuda pendiente DE ESTE MES (ventas "abonado" EMITIDAS este mes, con saldo
+// > 0) que esta persona acumula COMO CLIENTE (ver staffDeCliente) — no como
+// quien registró o atribuyó la venta. El tope se reinicia cada mes: una
+// venta de un mes anterior, aunque siga sin pagarse del todo, no cuenta acá
+// (se sigue cobrando aparte, ver Cuentas por Cobrar) ni le resta crédito
+// nuevo a esta persona este mes. Suma Notas de Venta Interna (notas_venta,
 // la única forma de vender al crédito hoy) y Facturas/Boletas (invoices)
 // por si quedó alguna "abonado" de antes de que esa venta se moviera por
 // completo a Nota de Venta Interna (ver routes/invoices.js POST /).
@@ -63,30 +76,33 @@ function deudaPendienteDe(userId) {
   if (!userId) return 0;
   const persona = db.prepare('SELECT dni FROM users WHERE id = ?').get(userId);
   if (!persona?.dni) return 0;
+  const desde = inicioMesPeru();
   const { t } = db.prepare(
     `SELECT COALESCE(SUM(i.total - i.monto_pagado), 0) AS t FROM invoices i
      JOIN clients c ON c.id = i.client_id
      WHERE i.forma_pago = 'abonado' AND i.estado = 'emitido' AND i.tipo_comprobante != 'nota_credito'
+       AND i.fecha_emision >= ?
        AND c.tipo_documento = 'DNI' AND c.numero_documento = ?`
-  ).get(persona.dni);
+  ).get(desde, persona.dni);
   const { t: t2 } = db.prepare(
     `SELECT COALESCE(SUM(nv.total - nv.monto_pagado), 0) AS t FROM notas_venta nv
      JOIN clients c ON c.id = nv.client_id
      WHERE nv.forma_pago = 'abonado' AND nv.estado = 'emitido'
+       AND nv.fecha_emision >= ?
        AND c.tipo_documento = 'DNI' AND c.numero_documento = ?`
-  ).get(persona.dni);
+  ).get(desde, persona.dni);
   return round2(t + t2);
 }
 
 // Valida que una venta al crédito nueva (de `userId`, resuelto con
 // staffDeCliente a partir del Cliente de la venta — NUNCA de quien la
 // registra ni de a quién se le atribuyó), con `saldoPendienteNuevo` (total
-// - monto pagado ahora) de saldo, no haga que su deuda pendiente total
-// supere el tope de Gerencia para su categoría (Configuración → Métodos
-// de pago → Límite de venta al crédito). Devuelve un mensaje de error
-// listo para el 400, o null si no hay problema (incluye el caso sin tope
-// configurado para esa categoría, cliente real sin tope, o venta de
-// Gerencia).
+// - monto pagado ahora) de saldo, no haga que su deuda pendiente DE ESTE MES
+// (ver deudaPendienteDe) supere el tope de Gerencia para su categoría
+// (Configuración → Métodos de pago → Límite de venta al crédito). Devuelve
+// un mensaje de error listo para el 400, o null si no hay problema (incluye
+// el caso sin tope configurado para esa categoría, cliente real sin tope, o
+// venta de Gerencia).
 function validarLimiteAbonado(userId, saldoPendienteNuevo) {
   if (!(saldoPendienteNuevo > 0)) return null;
   const categoria = categoriaDe(userId);
@@ -106,13 +122,13 @@ function validarLimiteAbonado(userId, saldoPendienteNuevo) {
     // alcanza para ESTA venta, se le dice cuánto le queda.
     const creditoRestante = round2(limite - deudaActual);
     if (creditoRestante <= 0) {
-      return `${nombre} no tiene crédito disponible — cambia la forma de pago.`;
+      return `${nombre} no tiene crédito disponible este mes — cambia la forma de pago.`;
     }
-    return `A ${nombre} no le quedan más de S/ ${creditoRestante.toFixed(2)} de crédito disponible — cambia la forma de pago o reduce el monto.`;
+    return `A ${nombre} no le quedan más de S/ ${creditoRestante.toFixed(2)} de crédito disponible este mes — cambia la forma de pago o reduce el monto.`;
   }
   return null;
 }
 
 module.exports = {
-  CATEGORIAS, categoriaDe, limiteDe, limiteOverrideDe, limiteEfectivoDe, staffDeCliente, deudaPendienteDe, validarLimiteAbonado,
+  CATEGORIAS, categoriaDe, limiteDe, limiteOverrideDe, limiteEfectivoDe, staffDeCliente, inicioMesPeru, deudaPendienteDe, validarLimiteAbonado,
 };

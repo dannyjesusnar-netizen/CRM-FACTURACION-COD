@@ -1,23 +1,26 @@
 const express = require('express');
 const db = require('../db');
 const { requireAuth, requireGerencia } = require('../middleware/auth');
-const { CATEGORIAS, deudaPendienteDe, limiteDe } = require('../utils/limitesAbonado');
+const { CATEGORIAS, deudaPendienteDe, limiteDe, inicioMesPeru } = require('../utils/limitesAbonado');
 
 const router = express.Router();
 router.use(requireAuth);
 
-// Deuda pendiente HOY, sumada entre todas las personas de una categoría —
-// solo de contexto en Configuración, para que Gerencia vea cuánto le
-// afectaría bajar el tope antes de guardarlo (no se usa para validar
-// ninguna venta, eso lo hace utils/limitesAbonado.js por persona). Mismo
-// criterio que deudaPendienteDe/staffDeCliente: solo cuenta cuando el
+// Deuda pendiente DE ESTE MES, sumada entre todas las personas de una
+// categoría — solo de contexto en Configuración, para que Gerencia vea
+// cuánto le afectaría bajar el tope antes de guardarlo (no se usa para
+// validar ninguna venta, eso lo hace utils/limitesAbonado.js por persona).
+// Mismo criterio que deudaPendienteDe/staffDeCliente: solo cuenta cuando el
 // Cliente de la venta es, por su documento, esa misma persona comprando
-// para sí misma — nada que ver con "Atribuir venta a" (eso es del Ranking).
+// para sí misma (nada que ver con "Atribuir venta a", eso es del Ranking),
+// y solo ventas emitidas este mes — el tope se reinicia cada mes.
 function deudaPendienteDeCategoria(categoria) {
+  const desde = inicioMesPeru();
   const porPersona = (tabla) => `
     SELECT c.numero_documento AS dni, SUM(${tabla}.total - ${tabla}.monto_pagado) AS saldo
     FROM ${tabla} JOIN clients c ON c.id = ${tabla}.client_id
-    WHERE ${tabla}.forma_pago = 'abonado' AND ${tabla}.estado = 'emitido' AND c.tipo_documento = 'DNI'${tabla === 'invoices' ? ` AND ${tabla}.tipo_comprobante != 'nota_credito'` : ''}
+    WHERE ${tabla}.forma_pago = 'abonado' AND ${tabla}.estado = 'emitido' AND c.tipo_documento = 'DNI'
+      AND ${tabla}.fecha_emision >= ?${tabla === 'invoices' ? ` AND ${tabla}.tipo_comprobante != 'nota_credito'` : ''}
     GROUP BY c.numero_documento
   `;
   const { t } = db.prepare(`
@@ -28,7 +31,7 @@ function deudaPendienteDeCategoria(categoria) {
     ) d
     JOIN users u ON u.dni = d.dni
     WHERE u.categoria_staff = ? AND u.activo = 1
-  `).get(categoria);
+  `).get(desde, desde, categoria);
   return t;
 }
 

@@ -3011,18 +3011,21 @@ export default function Configuracion() {
                 <div className="panel" style={{ marginTop: 24, maxWidth: 620 }}>
                   <h3 style={{ marginTop: 0 }}>Límite de venta al crédito (abonado)</h3>
                   <p style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: -8 }}>
-                    Monto máximo de deuda pendiente (ventas "abonado" sin cobrar del todo) que se le permite acumular a
-                    cada categoría de personal. Solo cuenta cuando la venta es para esa persona misma — o sea, cuando
-                    ella es el Cliente de la Nota de Venta (compra algo para sí misma a crédito), no cuando atiende o
-                    registra una venta normal para un cliente cualquiera. Si una nueva compra propia hace que supere su
-                    tope, el sistema no deja grabarla. Déjalo vacío para no poner límite a esa categoría.
+                    Monto máximo de deuda pendiente <strong>de este mes</strong> (ventas "abonado" emitidas este mes, sin
+                    cobrar del todo) que se le permite acumular a cada categoría de personal — el tope se reinicia cada
+                    mes: lo que debe de un mes anterior no cuenta acá (se sigue cobrando aparte, ver Cuentas por Cobrar)
+                    ni le quita crédito nuevo este mes. Solo cuenta cuando la venta es para esa persona misma — o sea,
+                    cuando ella es el Cliente de la Nota de Venta (compra algo para sí misma a crédito), no cuando
+                    atiende o registra una venta normal para un cliente cualquiera. Si una nueva compra propia hace que
+                    supere su tope de este mes, el sistema no deja grabarla. Déjalo vacío para no poner límite a esa
+                    categoría.
                   </p>
                   <div className="table-scroll">
                     <table className="data-table">
                       <thead>
                         <tr>
                           <th>Categoría</th>
-                          <th style={{ textAlign: 'right' }}>Deuda pendiente actual</th>
+                          <th style={{ textAlign: 'right' }}>Deuda pendiente (este mes)</th>
                           <th>Límite máximo (S/)</th>
                           <th></th>
                         </tr>
@@ -3101,7 +3104,7 @@ export default function Configuracion() {
                           <th>Nombre</th>
                           <th>Categoría</th>
                           <th>Sede</th>
-                          <th style={{ textAlign: 'right' }}>Deuda pendiente</th>
+                          <th style={{ textAlign: 'right' }}>Deuda pendiente (este mes)</th>
                           <th style={{ textAlign: 'right' }}>Tope de su categoría</th>
                           <th>Excepción individual (S/)</th>
                           <th></th>
