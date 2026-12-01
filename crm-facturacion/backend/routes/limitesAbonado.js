@@ -1,23 +1,26 @@
 const express = require('express');
 const db = require('../db');
 const { requireAuth, requireGerencia } = require('../middleware/auth');
-const { CATEGORIAS, deudaPendienteDe, limiteDe } = require('../utils/limitesAbonado');
+const { CATEGORIAS, deudaPendienteDe, limiteDe, inicioMesPeru, limiteEsteMesDe } = require('../utils/limitesAbonado');
 
 const router = express.Router();
 router.use(requireAuth);
 
-// Deuda pendiente HOY, sumada entre todas las personas de una categoría —
-// solo de contexto en Configuración, para que Gerencia vea cuánto le
-// afectaría bajar el tope antes de guardarlo (no se usa para validar
-// ninguna venta, eso lo hace utils/limitesAbonado.js por persona). Mismo
-// criterio que deudaPendienteDe/staffDeCliente: solo cuenta cuando el
+// Deuda pendiente DE ESTE MES, sumada entre todas las personas de una
+// categoría — solo de contexto en Configuración, para que Gerencia vea
+// cuánto le afectaría bajar el tope antes de guardarlo (no se usa para
+// validar ninguna venta, eso lo hace utils/limitesAbonado.js por persona).
+// Mismo criterio que deudaPendienteDe/staffDeCliente: solo cuenta cuando el
 // Cliente de la venta es, por su documento, esa misma persona comprando
-// para sí misma — nada que ver con "Atribuir venta a" (eso es del Ranking).
+// para sí misma (nada que ver con "Atribuir venta a", eso es del Ranking),
+// y solo ventas emitidas este mes — el tope se reinicia cada mes.
 function deudaPendienteDeCategoria(categoria) {
+  const desde = inicioMesPeru();
   const porPersona = (tabla) => `
     SELECT c.numero_documento AS dni, SUM(${tabla}.total - ${tabla}.monto_pagado) AS saldo
     FROM ${tabla} JOIN clients c ON c.id = ${tabla}.client_id
-    WHERE ${tabla}.forma_pago = 'abonado' AND ${tabla}.estado = 'emitido' AND c.tipo_documento = 'DNI'${tabla === 'invoices' ? ` AND ${tabla}.tipo_comprobante != 'nota_credito'` : ''}
+    WHERE ${tabla}.forma_pago = 'abonado' AND ${tabla}.estado = 'emitido' AND c.tipo_documento = 'DNI'
+      AND ${tabla}.fecha_emision >= ?${tabla === 'invoices' ? ` AND ${tabla}.tipo_comprobante != 'nota_credito'` : ''}
     GROUP BY c.numero_documento
   `;
   const { t } = db.prepare(`
@@ -28,7 +31,7 @@ function deudaPendienteDeCategoria(categoria) {
     ) d
     JOIN users u ON u.dni = d.dni
     WHERE u.categoria_staff = ? AND u.activo = 1
-  `).get(categoria);
+  `).get(desde, desde, categoria);
   return t;
 }
 
@@ -72,9 +75,11 @@ router.put('/', requireGerencia, (req, res) => {
 
 // GET /api/limites-abonado/personas?q= -> Trainers/Supervisores/Vendedores
 // activos (con o sin usuario de login, ver /api/users/operativos) con su
-// categoría, sede, deuda pendiente hoy, el tope heredado de su categoría y
-// su excepción individual si Gerencia le puso una (ver
-// limites_abonado_usuario) — para la lista de "Límite por persona" de
+// categoría, sede, deuda pendiente de este mes, el tope heredado de su
+// categoría, su excepción individual si Gerencia le puso una (ver
+// limites_abonado_usuario) y el tope que de verdad tiene disponible este
+// mes (limite_disponible_mes — descuenta el sobrante de deuda de antes del
+// tope, ver limiteEsteMesDe) — para la lista de "Límite por persona" de
 // Configuración. Exclusivo de Gerencia: muestra deuda de cada empleado por
 // nombre.
 router.get('/personas', requireGerencia, (req, res) => {
@@ -94,12 +99,17 @@ router.get('/personas', requireGerencia, (req, res) => {
   const overrides = new Map(
     db.prepare('SELECT user_id, monto_maximo FROM limites_abonado_usuario').all().map((f) => [f.user_id, f.monto_maximo])
   );
-  res.json(personas.map((p) => ({
-    ...p,
-    deuda_pendiente: deudaPendienteDe(p.id),
-    limite_categoria: limiteDe(p.categoria_staff),
-    limite_personal: overrides.has(p.id) ? overrides.get(p.id) : null,
-  })));
+  res.json(personas.map((p) => {
+    const { limiteEsteMes, sobrante } = limiteEsteMesDe(p.id, p.categoria_staff);
+    return {
+      ...p,
+      deuda_pendiente: deudaPendienteDe(p.id),
+      limite_categoria: limiteDe(p.categoria_staff),
+      limite_personal: overrides.has(p.id) ? overrides.get(p.id) : null,
+      limite_disponible_mes: limiteEsteMes,
+      sobrante_mes_anterior: sobrante,
+    };
+  }));
 });
 
 // PUT /api/limites-abonado/personas/:id { monto_maximo } -> excepción
