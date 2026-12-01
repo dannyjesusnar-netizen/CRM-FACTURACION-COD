@@ -555,6 +555,24 @@ CREATE TABLE IF NOT EXISTS limites_abonado_usuario (
   updated_by INTEGER REFERENCES users(id)
 );
 
+-- Ajuste manual de "Deuda pendiente (este mes)" de UNA persona, para UN mes
+-- puntual ('YYYY-MM') — reemplaza el cálculo automático (suma de sus ventas
+-- "abonado" de ese mes sin cobrar del todo) solo para efectos del tope de
+-- crédito (ver utils/limitesAbonado.js: deudaPendienteDe). Para cuando
+-- Gerencia ya le descontó/cobró algo por fuera del sistema (ej. planilla) y
+-- el número calculado no refleja la realidad — NO modifica ni salda ningún
+-- comprobante real: Cuentas por Cobrar sigue mostrando la deuda real tal
+-- cual. Se reinicia solo al cambiar de mes (la fila queda pero deja de
+-- aplicar en cuanto el mes ya no es el actual).
+CREATE TABLE IF NOT EXISTS limites_abonado_ajuste_mes (
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  mes TEXT NOT NULL,
+  monto REAL NOT NULL,
+  updated_at TEXT DEFAULT (datetime('now')),
+  updated_by INTEGER REFERENCES users(id),
+  PRIMARY KEY (user_id, mes)
+);
+
 -- Mensajes que cualquier cuenta le escribe al asistente ODIN (widget
 -- flotante del CRM). Por ahora no hay respuesta automática con IA: cada
 -- mensaje llega al panel-central del dueño de la plataforma para que lo

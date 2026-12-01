@@ -587,6 +587,10 @@ export default function Configuracion() {
   const [busquedaPersonaLimite, setBusquedaPersonaLimite] = useState('');
   const [savingLimitePersonal, setSavingLimitePersonal] = useState(null);
   const [limitePersonalDrafts, setLimitePersonalDrafts] = useState({});
+  // Ajuste manual de "Deuda pendiente (este mes)" (ver limites_abonado_ajuste_mes).
+  const [savingDeudaMes, setSavingDeudaMes] = useState(null);
+  const [deudaMesDrafts, setDeudaMesDrafts] = useState({});
+  const [editandoDeudaMesId, setEditandoDeudaMesId] = useState(null);
   const [showMetodoForm, setShowMetodoForm] = useState(false);
   const [editingMetodoId, setEditingMetodoId] = useState(null);
   const [metodoForm, setMetodoForm] = useState(emptyMetodoForm());
@@ -977,6 +981,20 @@ export default function Configuracion() {
       toast.error(err.response?.data?.error || 'No se pudo actualizar el límite.');
     } finally {
       setSavingLimitePersonal(null);
+    }
+  }
+
+  async function handleGuardarDeudaMes(userId, monto) {
+    setSavingDeudaMes(userId);
+    try {
+      await api.put(`/limites-abonado/personas/${userId}/deuda-mes`, { monto: monto === '' ? null : Number(monto) });
+      loadPersonasLimiteAbonado();
+      setEditandoDeudaMesId(null);
+      toast.success('Deuda pendiente de este mes actualizada.');
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'No se pudo actualizar la deuda pendiente.');
+    } finally {
+      setSavingDeudaMes(null);
     }
   }
 
@@ -3066,17 +3084,23 @@ export default function Configuracion() {
                 <div className="panel" style={{ marginTop: 24, maxWidth: 820 }}>
                   <h3 style={{ marginTop: 0 }}>Límite de crédito por persona</h3>
                   <p style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: -8 }}>
-                    <strong>"Excepción individual" es el único campo de esta tabla que tú modificas a mano</strong> — las
-                    demás columnas (Deuda pendiente, Tope de su categoría, Disponible este mes) las calcula el sistema
-                    solo y no se editan directamente. Es una excepción al límite de arriba para alguien en particular —
-                    por ejemplo, un Vendedor de confianza al que le quieres permitir más crédito que al resto de
-                    Vendedores. Mientras le pongas un monto acá, ese es el que se usa para esa persona en vez del de su
-                    categoría (el tope que se usa para calcular su "Disponible este mes", incluyendo el descuento por
-                    sobrante de deuda vieja si lo tiene). Igual que el límite por categoría, solo cuenta cuando ella misma es el Cliente de la venta
-                    (compra propia a crédito). Pon <strong>0</strong> para que esa persona no pueda comprarse nada a
-                    crédito a su propio nombre, sin importar su cargo (Trainer, Supervisor o Vendedor) ni si paga su
-                    deuda — queda bloqueada hasta que le cambies el número. Déjalo vacío para quitar la excepción y que
-                    vuelva a seguir el de su categoría.
+                    "Tope de su categoría" y "Disponible este mes" las calcula el sistema solo y no se editan
+                    directamente — pero "Excepción individual" y "Deuda pendiente (este mes)" sí los puedes ajustar tú,
+                    con el botón "Editar"/"Guardar" de cada uno. <strong>Excepción individual</strong> es una excepción
+                    al límite de arriba para alguien en particular — por ejemplo, un Vendedor de confianza al que le
+                    quieres permitir más crédito que al resto de Vendedores. Mientras le pongas un monto acá, ese es el
+                    que se usa para esa persona en vez del de su categoría (el tope sobre el que se calcula su
+                    "Disponible este mes", incluyendo el descuento por sobrante de deuda vieja si lo tiene). Igual que
+                    el límite por categoría, solo cuenta cuando ella misma es el Cliente de la venta (compra propia a
+                    crédito). Pon <strong>0</strong> para que esa persona no pueda comprarse nada a crédito a su propio
+                    nombre, sin importar su cargo (Trainer, Supervisor o Vendedor) ni si paga su deuda — queda
+                    bloqueada hasta que le cambies el número. Déjalo vacío para quitar la excepción y que vuelva a
+                    seguir el de su categoría. <strong>Deuda pendiente (este mes)</strong> normalmente la calcula el
+                    sistema solo (sumando sus compras propias al crédito de este mes sin cobrar del todo), pero si ya
+                    le cobraste algo por fuera del sistema (ej. descuento por planilla) y el número no refleja la
+                    realidad, puedes corregirlo a mano — esto NO marca ningún comprobante como pagado ni cambia nada
+                    en Cuentas por Cobrar, solo ajusta el número que se usa para calcular su crédito disponible. Se
+                    reinicia solo (vuelve a calcularse automático) en cuanto empiece el siguiente mes.
                   </p>
                   {excepcionesLimiteAbonado.length > 0 && (
                     <div className="panel" style={{ background: 'var(--surface-hover)', marginBottom: 16 }}>
@@ -3124,7 +3148,41 @@ export default function Configuracion() {
                               <td>{p.full_name}</td>
                               <td>{p.categoria_staff === 'trainer' ? 'Trainer' : p.categoria_staff === 'supervisor' ? 'Supervisor' : 'Vendedor'}</td>
                               <td>{p.sucursal_nombre || '—'}</td>
-                              <td style={{ textAlign: 'right' }}>S/ {Number(p.deuda_pendiente || 0).toFixed(2)}</td>
+                              <td style={{ textAlign: 'right' }}>
+                                {editandoDeudaMesId === p.id ? (
+                                  <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', alignItems: 'center' }}>
+                                    <input
+                                      type="number" min="0" step="0.01" autoFocus
+                                      placeholder="Calculado automático"
+                                      value={deudaMesDrafts[p.id] ?? (p.deuda_pendiente_ajustada ? p.deuda_pendiente : '')}
+                                      onChange={(e) => setDeudaMesDrafts({ ...deudaMesDrafts, [p.id]: e.target.value })}
+                                      style={{ maxWidth: 120 }}
+                                    />
+                                    <button
+                                      type="button" className="btn-link"
+                                      disabled={savingDeudaMes === p.id}
+                                      onClick={() => handleGuardarDeudaMes(p.id, deudaMesDrafts[p.id] ?? '')}
+                                    >
+                                      {savingDeudaMes === p.id ? '...' : 'Guardar'}
+                                    </button>
+                                    <button type="button" className="btn-link" onClick={() => setEditandoDeudaMesId(null)}>Cancelar</button>
+                                  </div>
+                                ) : (
+                                  <>
+                                    S/ {Number(p.deuda_pendiente || 0).toFixed(2)}{' '}
+                                    <button
+                                      type="button" className="btn-link"
+                                      style={{ fontSize: 11 }}
+                                      onClick={() => { setEditandoDeudaMesId(p.id); setDeudaMesDrafts({ ...deudaMesDrafts, [p.id]: p.deuda_pendiente_ajustada ? p.deuda_pendiente : '' }); }}
+                                    >
+                                      Editar
+                                    </button>
+                                    {p.deuda_pendiente_ajustada && (
+                                      <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>(ajustado a mano)</div>
+                                    )}
+                                  </>
+                                )}
+                              </td>
                               <td style={{ textAlign: 'right' }}>{p.limite_categoria != null ? `S/ ${Number(p.limite_categoria).toFixed(2)}` : 'Sin límite'}</td>
                               <td style={{ textAlign: 'right' }}>
                                 {p.limite_disponible_mes != null ? `S/ ${Number(p.limite_disponible_mes).toFixed(2)}` : 'Sin límite'}
