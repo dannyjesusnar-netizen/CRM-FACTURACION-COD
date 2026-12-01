@@ -242,6 +242,10 @@ router.post('/:id/anular', requireAccion('inventario', 'traslados'), (req, res) 
   if (traslado.estado !== 'completado') {
     return res.status(400).json({ error: 'Solo se puede anular un traslado completado (el stock ya se movió).' });
   }
+  // A quien anula se le pide por qué, para que quede registrado el motivo
+  // real (no solo que "se anuló") — ver columna motivo_anulacion en db.js.
+  const motivoAnulacion = (req.body?.motivo || '').toString().trim();
+  if (!motivoAnulacion) return res.status(400).json({ error: 'Debes indicar el motivo de la anulación.' });
 
   const items = db.prepare('SELECT * FROM traslado_items WHERE traslado_id = ?').all(req.params.id);
   const origen = db.prepare('SELECT id, nombre FROM sucursales WHERE id = ?').get(traslado.sucursal_origen_id);
@@ -260,7 +264,7 @@ router.post('/:id/anular', requireAccion('inventario', 'traslados'), (req, res) 
         tipo: 'traslado_anulacion', motivo: `Anulación de traslado — sale hacia ${origen.nombre}`, referencia, userId: req.user?.id,
       });
     }
-    db.prepare("UPDATE traslados SET estado = 'anulado' WHERE id = ?").run(req.params.id);
+    db.prepare("UPDATE traslados SET estado = 'anulado', motivo_anulacion = ? WHERE id = ?").run(motivoAnulacion, req.params.id);
   });
   run();
   res.json(db.prepare('SELECT * FROM traslados WHERE id = ?').get(req.params.id));

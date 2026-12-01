@@ -1134,6 +1134,26 @@ CREATE TABLE IF NOT EXISTS movimiento_canales (
     db.exec("ALTER TABLE purchase_orders ADD COLUMN tipo_documento TEXT NOT NULL DEFAULT 'orden_compra'");
   }
 
+  // motivo_anulacion: a quien anula cualquiera de estos documentos ahora se
+  // le pide por qué, para que quede un registro de la razón (no solo que
+  // "se anuló") — ver POST /:id/anular en cada ruta. NULL en los que ya
+  // estaban anulados antes de este campo.
+  if (!invoiceColumns.includes('motivo_anulacion')) {
+    db.exec('ALTER TABLE invoices ADD COLUMN motivo_anulacion TEXT');
+  }
+  if (!notaVentaColumns.includes('motivo_anulacion')) {
+    db.exec('ALTER TABLE notas_venta ADD COLUMN motivo_anulacion TEXT');
+  }
+  if (!trasladosColumns.includes('motivo_anulacion')) {
+    db.exec('ALTER TABLE traslados ADD COLUMN motivo_anulacion TEXT');
+  }
+  if (!purchaseColumns.includes('motivo_anulacion')) {
+    db.exec('ALTER TABLE purchases ADD COLUMN motivo_anulacion TEXT');
+  }
+  if (!purchaseOrderColumns.includes('motivo_anulacion')) {
+    db.exec('ALTER TABLE purchase_orders ADD COLUMN motivo_anulacion TEXT');
+  }
+
   // caja_saldos_iniciales tenia UNIQUE(fecha) — con varias sedes cada una necesita
   // su propio saldo inicial por fecha, asi que hace falta recrear la tabla con
   // UNIQUE(fecha, sucursal_id). Los datos existentes se asignan a la sede principal.

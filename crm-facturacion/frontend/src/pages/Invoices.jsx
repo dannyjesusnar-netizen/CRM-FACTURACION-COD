@@ -283,10 +283,11 @@ export default function Invoices() {
   }
 
   async function handleAnular(inv) {
-    if (!window.confirm('¿Anular este comprobante? Esta acción no se puede revertir.')) return;
+    const motivo = (window.prompt('¿Por qué vas a anular este comprobante? Esta acción no se puede revertir.') || '').trim();
+    if (!motivo) return;
     try {
       const base = inv._source === 'nota_venta' ? '/notas-venta' : '/invoices';
-      await api.post(`${base}/${inv.id}/anular`);
+      await api.post(`${base}/${inv.id}/anular`, { motivo });
       toast.success('Comprobante anulado.');
       load();
     } catch (err) {
