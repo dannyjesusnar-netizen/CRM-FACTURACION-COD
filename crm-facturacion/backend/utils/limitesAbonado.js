@@ -13,6 +13,24 @@ function inicioMesPeru() {
   return `${hoyPeru().slice(0, 7)}-01`;
 }
 
+// Mes actual ('YYYY-MM', hora de Perú) — clave de limites_abonado_ajuste_mes.
+function mesActual() {
+  return hoyPeru().slice(0, 7);
+}
+
+// Ajuste manual de "Deuda pendiente (este mes)" que Gerencia le puso a esta
+// persona para el mes actual (ver limites_abonado_ajuste_mes) — null si no
+// le puso ninguno este mes (sigue el cálculo automático). Se usa en vez del
+// cálculo normal SOLO para el tope de crédito; no es un pago real, Cuentas
+// por Cobrar no se entera.
+function ajusteDeudaEsteMesDe(userId) {
+  if (!userId) return null;
+  const fila = db.prepare(
+    'SELECT monto FROM limites_abonado_ajuste_mes WHERE user_id = ? AND mes = ?'
+  ).get(userId, mesActual());
+  return fila ? fila.monto : null;
+}
+
 // Categoría de personal (users.categoria_staff) a la que pertenece el
 // atribuido de una venta al crédito, para saber qué tope de
 // limites_abonado le aplica. Gerencia no tiene tope (null).
@@ -97,9 +115,13 @@ function sumarDeudaCliente(dni, comparador, fecha) {
 // (notas_venta, la única forma de vender al crédito hoy) y Facturas/Boletas
 // (invoices) por si quedó alguna "abonado" de antes de que esa venta se
 // moviera por completo a Nota de Venta Interna (ver routes/invoices.js
-// POST /).
+// POST /). Si Gerencia le puso un ajuste manual este mes (ver
+// ajusteDeudaEsteMesDe — p.ej. ya le cobró algo por planilla y el cálculo
+// automático no lo refleja), se usa ese número en vez de calcularlo.
 function deudaPendienteDe(userId) {
   if (!userId) return 0;
+  const ajuste = ajusteDeudaEsteMesDe(userId);
+  if (ajuste != null) return round2(ajuste);
   const persona = db.prepare('SELECT dni FROM users WHERE id = ?').get(userId);
   if (!persona?.dni) return 0;
   return sumarDeudaCliente(persona.dni, '>=', inicioMesPeru());
@@ -171,6 +193,6 @@ function validarLimiteAbonado(userId, saldoPendienteNuevo) {
 }
 
 module.exports = {
-  CATEGORIAS, categoriaDe, limiteDe, limiteOverrideDe, limiteEfectivoDe, staffDeCliente, inicioMesPeru,
-  deudaPendienteDe, deudaAntesDeEsteMes, limiteEsteMesDe, validarLimiteAbonado,
+  CATEGORIAS, categoriaDe, limiteDe, limiteOverrideDe, limiteEfectivoDe, staffDeCliente, inicioMesPeru, mesActual,
+  ajusteDeudaEsteMesDe, deudaPendienteDe, deudaAntesDeEsteMes, limiteEsteMesDe, validarLimiteAbonado,
 };

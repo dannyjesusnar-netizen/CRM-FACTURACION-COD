@@ -1,7 +1,7 @@
 const express = require('express');
 const db = require('../db');
 const { requireAuth, requireGerencia } = require('../middleware/auth');
-const { CATEGORIAS, deudaPendienteDe, limiteDe, inicioMesPeru, limiteEsteMesDe } = require('../utils/limitesAbonado');
+const { CATEGORIAS, deudaPendienteDe, limiteDe, inicioMesPeru, limiteEsteMesDe, ajusteDeudaEsteMesDe, mesActual } = require('../utils/limitesAbonado');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -104,12 +104,46 @@ router.get('/personas', requireGerencia, (req, res) => {
     return {
       ...p,
       deuda_pendiente: deudaPendienteDe(p.id),
+      deuda_pendiente_ajustada: ajusteDeudaEsteMesDe(p.id) != null,
       limite_categoria: limiteDe(p.categoria_staff),
       limite_personal: overrides.has(p.id) ? overrides.get(p.id) : null,
       limite_disponible_mes: limiteEsteMes,
       sobrante_mes_anterior: sobrante,
     };
   }));
+});
+
+// PUT /api/limites-abonado/personas/:id/deuda-mes { monto } -> ajuste manual
+// de "Deuda pendiente (este mes)" de esa persona, SOLO para el mes actual —
+// reemplaza el cálculo automático (ver utils/limitesAbonado.js:
+// deudaPendienteDe) para efectos del tope de crédito. null/vacío = quitar
+// el ajuste (vuelve a calcularse solo). No toca ningún comprobante real: no
+// es un pago ni una anulación, Cuentas por Cobrar sigue mostrando la deuda
+// real tal cual — es solo para cuando Gerencia ya cobró algo por fuera del
+// sistema (ej. descuento por planilla) y el cálculo automático no lo
+// refleja. Como la clave incluye el mes, deja de aplicar solo con que
+// cambie el mes (no hace falta borrarlo a mano). Exclusivo de Gerencia.
+router.put('/personas/:id/deuda-mes', requireGerencia, (req, res) => {
+  const userId = Number(req.params.id);
+  const persona = db.prepare(
+    `SELECT id FROM users WHERE id = ? AND activo = 1 AND role != 'gerencia' AND categoria_staff IN ('trainer', 'supervisor', 'vendedor')`
+  ).get(userId);
+  if (!persona) return res.status(404).json({ error: 'Persona no encontrada.' });
+  const { monto } = req.body || {};
+  const mes = mesActual();
+  if (monto === null || monto === undefined || monto === '') {
+    db.prepare('DELETE FROM limites_abonado_ajuste_mes WHERE user_id = ? AND mes = ?').run(userId, mes);
+    return res.json({ user_id: userId, mes, monto: null });
+  }
+  const montoNum = Number(monto);
+  if (!Number.isFinite(montoNum) || montoNum < 0) {
+    return res.status(400).json({ error: 'El monto debe ser un número mayor o igual a 0.' });
+  }
+  db.prepare(
+    `INSERT INTO limites_abonado_ajuste_mes (user_id, mes, monto, updated_by) VALUES (?, ?, ?, ?)
+     ON CONFLICT(user_id, mes) DO UPDATE SET monto = excluded.monto, updated_at = datetime('now'), updated_by = excluded.updated_by`
+  ).run(userId, mes, montoNum, req.user?.id || null);
+  res.json({ user_id: userId, mes, monto: montoNum });
 });
 
 // PUT /api/limites-abonado/personas/:id { monto_maximo } -> excepción
