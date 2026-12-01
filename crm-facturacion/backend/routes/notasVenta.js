@@ -48,13 +48,12 @@ function requireRegistrarCobro(req, res, next) {
 }
 
 // GET /api/notas-venta/deudas -> notas de venta "abonado" con saldo pendiente
-// Mismo criterio que /invoices/deudas: Gerencia ve por defecto todas las
-// sedes juntas (un cliente puede deber en varias), con filtro opcional para
-// acotar a una sede puntual. Cualquier otro rol sigue viendo solo su sede.
+// Mismo criterio que /invoices/deudas: cualquiera con permiso para ver
+// cuentas por cobrar ve por defecto todas las sedes juntas (un cliente
+// puede deber en varias), con filtro opcional (sucursal_id) para acotar a
+// una sede puntual si hace falta.
 router.get('/deudas', requireVerCuentasPorCobrar, (req, res) => {
-  const sucursalFiltro = req.user.role === 'gerencia'
-    ? (req.query.sucursal_id ? Number(req.query.sucursal_id) : null)
-    : req.sucursalId;
+  const sucursalFiltro = req.query.sucursal_id ? Number(req.query.sucursal_id) : null;
   const rows = db.prepare(`
     SELECT nv.id, nv.serie, nv.numero, nv.fecha_emision, nv.moneda, nv.total, nv.monto_pagado,
            (nv.total - nv.monto_pagado) AS saldo,
@@ -71,11 +70,11 @@ router.get('/deudas', requireVerCuentasPorCobrar, (req, res) => {
   res.json(rows.map((r) => ({ ...r, saldo: round2(r.saldo) })));
 });
 
-// GET /api/notas-venta/:id/cobros -> historial de abonos de una nota de venta "abonado"
+// GET /api/notas-venta/:id/cobros -> historial de abonos de una nota de venta
+// "abonado" — cualquiera con permiso para ver cuentas por cobrar puede
+// consultar una de cualquier sede, no solo la propia (ver /deudas).
 router.get('/:id/cobros', requireVerCuentasPorCobrar, (req, res) => {
-  const nv = req.user.role === 'gerencia'
-    ? db.prepare('SELECT id FROM notas_venta WHERE id = ?').get(req.params.id)
-    : db.prepare('SELECT id FROM notas_venta WHERE id = ? AND sucursal_id = ?').get(req.params.id, req.sucursalId);
+  const nv = db.prepare('SELECT id FROM notas_venta WHERE id = ?').get(req.params.id);
   if (!nv) return res.status(404).json({ error: 'Nota de venta interna no encontrada.' });
   const rows = db.prepare(
     `SELECT nvc.*, u.full_name AS usuario_nombre FROM nota_venta_cobros nvc
@@ -85,11 +84,12 @@ router.get('/:id/cobros', requireVerCuentasPorCobrar, (req, res) => {
   res.json(rows);
 });
 
-// POST /api/notas-venta/:id/cobros { monto, medio, observacion } -> registra un cobro contra el saldo pendiente
+// POST /api/notas-venta/:id/cobros { monto, medio, observacion } -> registra
+// un cobro contra el saldo pendiente. Cualquiera con permiso para registrar
+// cobros puede cobrar una de cualquier sede, no solo la propia (ver
+// comentario de /deudas más arriba).
 router.post('/:id/cobros', requireRegistrarCobro, (req, res) => {
-  const nv = req.user.role === 'gerencia'
-    ? db.prepare('SELECT * FROM notas_venta WHERE id = ?').get(req.params.id)
-    : db.prepare('SELECT * FROM notas_venta WHERE id = ? AND sucursal_id = ?').get(req.params.id, req.sucursalId);
+  const nv = db.prepare('SELECT * FROM notas_venta WHERE id = ?').get(req.params.id);
   if (!nv) return res.status(404).json({ error: 'Nota de venta interna no encontrada.' });
   if (nv.forma_pago !== 'abonado') {
     return res.status(400).json({ error: 'Esta nota de venta no es a crédito (abonado).' });

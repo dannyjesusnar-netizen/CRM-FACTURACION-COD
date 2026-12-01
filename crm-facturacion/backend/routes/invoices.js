@@ -54,14 +54,14 @@ function requireRegistrarCobro(req, res, next) {
 }
 
 // GET /api/invoices/deudas -> ventas "abonado" con saldo pendiente (cuentas por cobrar)
-// Un cliente ("colaborador") suele comprar en varias sedes, así que Gerencia
-// ve por defecto la deuda de TODAS las sedes juntas (mismo criterio que el
-// Tablero de Ventas y Planillas: sedeFiltro), con un filtro opcional para
-// acotar a una sede puntual. Cualquier otro rol sigue viendo solo su sede.
+// Un cliente ("colaborador") suele comprar en varias sedes, así que
+// cualquiera con permiso para ver cuentas por cobrar ve por defecto la
+// deuda de TODAS las sedes juntas (mismo criterio que el Tablero de Ventas
+// y Planillas: sedeFiltro) — no solo su propia deuda de pendiente, sino la
+// de ese cliente en cualquier sede donde haya comprado — con un filtro
+// opcional (sucursal_id) para acotar a una sede puntual si hace falta.
 router.get('/deudas', requireVerCuentasPorCobrar, (req, res) => {
-  const sucursalFiltro = req.user.role === 'gerencia'
-    ? (req.query.sucursal_id ? Number(req.query.sucursal_id) : null)
-    : req.sucursalId;
+  const sucursalFiltro = req.query.sucursal_id ? Number(req.query.sucursal_id) : null;
   const rows = db.prepare(`
     SELECT i.id, i.tipo_comprobante, i.serie, i.numero, i.fecha_emision, i.moneda, i.total, i.monto_pagado,
            (i.total - i.monto_pagado) AS saldo,
@@ -79,12 +79,10 @@ router.get('/deudas', requireVerCuentasPorCobrar, (req, res) => {
 });
 
 // GET /api/invoices/:id/cobros -> historial de abonos/cobros de una venta "abonado"
-// Gerencia puede consultar/cobrar una deuda de cualquier sede (ver /deudas);
-// cualquier otro rol solo las de su propia sede.
+// Cualquiera con permiso para ver cuentas por cobrar puede consultar una
+// deuda de cualquier sede (ver /deudas) — no solo las de su propia sede.
 router.get('/:id/cobros', requireVerCuentasPorCobrar, (req, res) => {
-  const invoice = req.user.role === 'gerencia'
-    ? db.prepare('SELECT id FROM invoices WHERE id = ?').get(req.params.id)
-    : db.prepare('SELECT id FROM invoices WHERE id = ? AND sucursal_id = ?').get(req.params.id, req.sucursalId);
+  const invoice = db.prepare('SELECT id FROM invoices WHERE id = ?').get(req.params.id);
   if (!invoice) return res.status(404).json({ error: 'Comprobante no encontrado.' });
   const rows = db.prepare(
     `SELECT co.*, u.full_name AS usuario_nombre FROM cobros co
@@ -94,11 +92,12 @@ router.get('/:id/cobros', requireVerCuentasPorCobrar, (req, res) => {
   res.json(rows);
 });
 
-// POST /api/invoices/:id/cobros { monto, medio, observacion } -> registra un cobro contra el saldo pendiente
+// POST /api/invoices/:id/cobros { monto, medio, observacion } -> registra un
+// cobro contra el saldo pendiente. Cualquiera con permiso para registrar
+// cobros puede cobrar una deuda de cualquier sede, no solo la propia — ver
+// comentario de /deudas más arriba.
 router.post('/:id/cobros', requireRegistrarCobro, (req, res) => {
-  const invoice = req.user.role === 'gerencia'
-    ? db.prepare('SELECT * FROM invoices WHERE id = ?').get(req.params.id)
-    : db.prepare('SELECT * FROM invoices WHERE id = ? AND sucursal_id = ?').get(req.params.id, req.sucursalId);
+  const invoice = db.prepare('SELECT * FROM invoices WHERE id = ?').get(req.params.id);
   if (!invoice) return res.status(404).json({ error: 'Comprobante no encontrado.' });
   if (invoice.forma_pago !== 'abonado') {
     return res.status(400).json({ error: 'Este comprobante no es una venta abonada.' });
