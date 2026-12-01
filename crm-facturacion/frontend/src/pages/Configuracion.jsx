@@ -3066,14 +3066,17 @@ export default function Configuracion() {
                 <div className="panel" style={{ marginTop: 24, maxWidth: 820 }}>
                   <h3 style={{ marginTop: 0 }}>Límite de crédito por persona</h3>
                   <p style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: -8 }}>
-                    Excepción al límite de arriba para alguien en particular — por ejemplo, un Vendedor de confianza al
-                    que le quieres permitir más crédito que al resto de Vendedores. Mientras le pongas un monto acá, ese
-                    es el que se usa para esa persona en vez del de su categoría. Igual que el límite por categoría,
-                    solo cuenta cuando ella misma es el Cliente de la venta (compra propia a crédito). Pon{' '}
-                    <strong>0</strong> para que esa persona no pueda comprarse nada a crédito a su propio nombre, sin
-                    importar su cargo (Trainer, Supervisor o Vendedor) ni si paga su deuda — queda bloqueada hasta que
-                    le cambies el número. Déjalo vacío para quitar la excepción y que vuelva a seguir el de su
-                    categoría.
+                    <strong>"Excepción individual" es el único campo de esta tabla que tú modificas a mano</strong> — las
+                    demás columnas (Deuda pendiente, Tope de su categoría, Disponible este mes) las calcula el sistema
+                    solo y no se editan directamente. Es una excepción al límite de arriba para alguien en particular —
+                    por ejemplo, un Vendedor de confianza al que le quieres permitir más crédito que al resto de
+                    Vendedores. Mientras le pongas un monto acá, ese es el que se usa para esa persona en vez del de su
+                    categoría (el tope que se usa para calcular su "Disponible este mes", incluyendo el descuento por
+                    sobrante de deuda vieja si lo tiene). Igual que el límite por categoría, solo cuenta cuando ella misma es el Cliente de la venta
+                    (compra propia a crédito). Pon <strong>0</strong> para que esa persona no pueda comprarse nada a
+                    crédito a su propio nombre, sin importar su cargo (Trainer, Supervisor o Vendedor) ni si paga su
+                    deuda — queda bloqueada hasta que le cambies el número. Déjalo vacío para quitar la excepción y que
+                    vuelva a seguir el de su categoría.
                   </p>
                   {excepcionesLimiteAbonado.length > 0 && (
                     <div className="panel" style={{ background: 'var(--surface-hover)', marginBottom: 16 }}>
