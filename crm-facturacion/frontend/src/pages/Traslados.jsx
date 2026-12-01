@@ -143,9 +143,10 @@ export default function Traslados() {
   }
 
   async function handleAnular(id) {
-    if (!window.confirm('¿Anular este traslado? El stock volverá a la sucursal de origen.')) return;
+    const motivo = (window.prompt('¿Por qué vas a anular este traslado? El stock volverá a la sucursal de origen.') || '').trim();
+    if (!motivo) return;
     try {
-      await api.post(`/traslados/${id}/anular`);
+      await api.post(`/traslados/${id}/anular`, { motivo });
       toast.success('Traslado anulado.');
       load();
     } catch (err) {

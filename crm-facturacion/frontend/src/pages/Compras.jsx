@@ -292,9 +292,10 @@ export default function Compras() {
   }
 
   async function handleAnular(id) {
-    if (!window.confirm('¿Anular esta compra? El stock ingresado se revertirá.')) return;
+    const motivo = (window.prompt('¿Por qué vas a anular esta compra? El stock ingresado se revertirá.') || '').trim();
+    if (!motivo) return;
     try {
-      await api.post(`/purchases/${id}/anular`);
+      await api.post(`/purchases/${id}/anular`, { motivo });
       toast.success('Compra anulada.');
       load();
     } catch (err) {
@@ -303,9 +304,10 @@ export default function Compras() {
   }
 
   async function handleAnularOrder(id) {
-    if (!window.confirm('¿Anular esta orden de compra?')) return;
+    const motivo = (window.prompt('¿Por qué vas a anular esta orden de compra?') || '').trim();
+    if (!motivo) return;
     try {
-      await api.post(`/purchase-orders/${id}/anular`);
+      await api.post(`/purchase-orders/${id}/anular`, { motivo });
       toast.success('Orden de compra anulada.');
       load();
     } catch (err) {

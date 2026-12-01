@@ -390,6 +390,10 @@ router.post('/:id/anular', requireAccion('ventas', 'anular_comprobante'), (req, 
   const nv = db.prepare('SELECT * FROM notas_venta WHERE id = ? AND sucursal_id = ?').get(req.params.id, req.sucursalId);
   if (!nv) return res.status(404).json({ error: 'Nota de venta interna no encontrada.' });
   if (nv.estado === 'anulado') return res.status(400).json({ error: 'La nota de venta ya está anulada.' });
+  // A quien anula se le pide por qué, para que quede registrado el motivo
+  // real (no solo que "se anuló") — ver columna motivo_anulacion en db.js.
+  const motivoAnulacion = (req.body?.motivo || '').toString().trim();
+  if (!motivoAnulacion) return res.status(400).json({ error: 'Debes indicar el motivo de la anulación.' });
 
   const items = db.prepare('SELECT * FROM nota_venta_items WHERE nota_venta_id = ?').all(nv.id);
   const referencia = `${nv.serie}-${String(nv.numero).padStart(6, '0')}`;
@@ -405,7 +409,7 @@ router.post('/:id/anular', requireAccion('ventas', 'anular_comprobante'), (req, 
         });
       }
     }
-    db.prepare("UPDATE notas_venta SET estado = 'anulado' WHERE id = ?").run(nv.id);
+    db.prepare("UPDATE notas_venta SET estado = 'anulado', motivo_anulacion = ? WHERE id = ?").run(motivoAnulacion, nv.id);
   });
   anular();
   res.json(db.prepare('SELECT *, total AS subtotal, 0 AS igv FROM notas_venta WHERE id = ?').get(nv.id));

@@ -208,7 +208,11 @@ router.post('/:id/anular', requireAccion('compras', 'anular_compra'), (req, res)
   if (order.estado !== 'pendiente') {
     return res.status(400).json({ error: 'Solo se pueden anular órdenes pendientes.' });
   }
-  db.prepare("UPDATE purchase_orders SET estado = 'anulada' WHERE id = ?").run(req.params.id);
+  // A quien anula se le pide por qué, para que quede registrado el motivo
+  // real (no solo que "se anuló") — ver columna motivo_anulacion en db.js.
+  const motivoAnulacion = (req.body?.motivo || '').toString().trim();
+  if (!motivoAnulacion) return res.status(400).json({ error: 'Debes indicar el motivo de la anulación.' });
+  db.prepare("UPDATE purchase_orders SET estado = 'anulada', motivo_anulacion = ? WHERE id = ?").run(motivoAnulacion, req.params.id);
   res.json(db.prepare('SELECT * FROM purchase_orders WHERE id = ?').get(req.params.id));
 });
 

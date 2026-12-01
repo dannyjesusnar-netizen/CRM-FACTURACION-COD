@@ -326,6 +326,10 @@ router.post('/:id/anular', requireAccion('compras', 'anular_compra'), (req, res)
   if (purchase.estado === 'anulada') {
     return res.status(400).json({ error: 'La compra ya esta anulada.' });
   }
+  // A quien anula se le pide por qué, para que quede registrado el motivo
+  // real (no solo que "se anuló") — ver columna motivo_anulacion en db.js.
+  const motivoAnulacion = (req.body?.motivo || '').toString().trim();
+  if (!motivoAnulacion) return res.status(400).json({ error: 'Debes indicar el motivo de la anulación.' });
   const items = db.prepare('SELECT * FROM purchase_items WHERE purchase_id = ?').all(req.params.id);
   // Se acumula por producto (no línea por línea) porque una compra puede
   // tener el mismo producto en más de un ítem — validar cada línea contra la
@@ -349,7 +353,7 @@ router.post('/:id/anular', requireAccion('compras', 'anular_compra'), (req, res)
   }
   const referencia = `COMPRA-${String(purchase.numero).padStart(5, '0')}`;
   db.transaction(() => {
-    db.prepare("UPDATE purchases SET estado = 'anulada' WHERE id = ?").run(req.params.id);
+    db.prepare("UPDATE purchases SET estado = 'anulada', motivo_anulacion = ? WHERE id = ?").run(motivoAnulacion, req.params.id);
     for (const it of items) {
       if (it.lote_id) {
         db.prepare('UPDATE lotes SET cantidad_actual = MAX(0, cantidad_actual - ?) WHERE id = ?').run(it.cantidad, it.lote_id);

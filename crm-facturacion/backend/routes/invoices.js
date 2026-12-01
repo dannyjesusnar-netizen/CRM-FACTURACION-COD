@@ -771,6 +771,10 @@ router.post('/:id/anular', requireAccion('ventas', 'anular_comprobante'), (req, 
   if (invoice.estado === 'anulado') {
     return res.status(400).json({ error: 'El comprobante ya esta anulado.' });
   }
+  // A quien anula se le pide por qué, para que quede registrado el motivo
+  // real (no solo que "se anuló") — ver columna motivo_anulacion en db.js.
+  const motivo = (req.body?.motivo || '').toString().trim();
+  if (!motivo) return res.status(400).json({ error: 'Debes indicar el motivo de la anulación.' });
 
   const referenciaComprobante = `${invoice.serie}-${String(invoice.numero).padStart(6, '0')}`;
   const items = db.prepare('SELECT * FROM invoice_items WHERE invoice_id = ?').all(req.params.id);
@@ -802,7 +806,7 @@ router.post('/:id/anular', requireAccion('ventas', 'anular_comprobante'), (req, 
   }
 
   const anular = db.transaction(() => {
-    db.prepare("UPDATE invoices SET estado = 'anulado' WHERE id = ?").run(req.params.id);
+    db.prepare("UPDATE invoices SET estado = 'anulado', motivo_anulacion = ? WHERE id = ?").run(motivo, req.params.id);
 
     for (const it of items) {
       if (!it.product_id) continue;
