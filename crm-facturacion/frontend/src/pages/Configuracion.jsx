@@ -3156,7 +3156,11 @@ export default function Configuracion() {
                                       placeholder="Calculado automático"
                                       value={deudaMesDrafts[p.id] ?? (p.deuda_pendiente_ajustada ? p.deuda_pendiente : '')}
                                       onChange={(e) => setDeudaMesDrafts({ ...deudaMesDrafts, [p.id]: e.target.value })}
-                                      style={{ maxWidth: 120 }}
+                                      style={{
+                                        width: 140, minWidth: 140, fontSize: 14, padding: '6px 10px',
+                                        border: '2px solid var(--brand-blue, #0f4c81)', borderRadius: 6,
+                                        background: 'var(--surface, #fff)',
+                                      }}
                                     />
                                     <button
                                       type="button" className="btn-link"
