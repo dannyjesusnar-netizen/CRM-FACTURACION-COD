@@ -82,24 +82,21 @@ function staffDeCliente(client) {
 }
 
 // Suma la deuda "abonado" pendiente (saldo > 0) de un documento (DNI) como
-// Cliente, con fecha_emision antes (comparador '<') o desde (comparador
-// '>=') la fecha dada — comparador fijo interno, nunca entra texto de
-// afuera. Compartido por deudaPendienteDe (este mes) y
-// deudaAntesDeEsteMes (el acumulado de antes, para el "sobrante" de
-// limiteEsteMesDe).
-function sumarDeudaCliente(dni, comparador, fecha) {
+// Cliente, con fecha_emision desde la fecha dada en adelante — usado por
+// deudaPendienteDe (este mes).
+function sumarDeudaCliente(dni, fecha) {
   const { t } = db.prepare(
     `SELECT COALESCE(SUM(i.total - i.monto_pagado), 0) AS t FROM invoices i
      JOIN clients c ON c.id = i.client_id
      WHERE i.forma_pago = 'abonado' AND i.estado = 'emitido' AND i.tipo_comprobante != 'nota_credito'
-       AND i.fecha_emision ${comparador} ?
+       AND i.fecha_emision >= ?
        AND c.tipo_documento = 'DNI' AND c.numero_documento = ?`
   ).get(fecha, dni);
   const { t: t2 } = db.prepare(
     `SELECT COALESCE(SUM(nv.total - nv.monto_pagado), 0) AS t FROM notas_venta nv
      JOIN clients c ON c.id = nv.client_id
      WHERE nv.forma_pago = 'abonado' AND nv.estado = 'emitido'
-       AND nv.fecha_emision ${comparador} ?
+       AND nv.fecha_emision >= ?
        AND c.tipo_documento = 'DNI' AND c.numero_documento = ?`
   ).get(fecha, dni);
   return round2(t + t2);
@@ -109,81 +106,50 @@ function sumarDeudaCliente(dni, comparador, fecha) {
 // > 0) que esta persona acumula COMO CLIENTE (ver staffDeCliente) — no como
 // quien registró o atribuyó la venta. El tope se reinicia cada mes: una
 // venta de un mes anterior, aunque siga sin pagarse del todo, no cuenta acá
-// directamente (ver limiteEsteMesDe para cómo sí se descuenta, como
-// "sobrante", del tope disponible este mes) ni se da por pagada — se sigue
-// cobrando aparte, ver Cuentas por Cobrar. Suma Notas de Venta Interna
-// (notas_venta, la única forma de vender al crédito hoy) y Facturas/Boletas
-// (invoices) por si quedó alguna "abonado" de antes de que esa venta se
-// moviera por completo a Nota de Venta Interna (ver routes/invoices.js
-// POST /). Si Gerencia le puso un ajuste manual este mes (ver
-// ajusteDeudaEsteMesDe — p.ej. ya le cobró algo por planilla y el cálculo
-// automático no lo refleja), se usa ese número en vez de calcularlo.
+// ni se da por pagada — se sigue cobrando aparte, ver Cuentas por Cobrar.
+// Suma Notas de Venta Interna (notas_venta, la única forma de vender al
+// crédito hoy) y Facturas/Boletas (invoices) por si quedó alguna "abonado"
+// de antes de que esa venta se moviera por completo a Nota de Venta Interna
+// (ver routes/invoices.js POST /). Si Gerencia le puso un ajuste manual
+// este mes (ver ajusteDeudaEsteMesDe — p.ej. ya le cobró algo por planilla
+// y el cálculo automático no lo refleja, o quiere que una deuda de un mes
+// anterior sí le cuente este mes), se usa ese número en vez de calcularlo.
 function deudaPendienteDe(userId) {
   if (!userId) return 0;
   const ajuste = ajusteDeudaEsteMesDe(userId);
   if (ajuste != null) return round2(ajuste);
   const persona = db.prepare('SELECT dni FROM users WHERE id = ?').get(userId);
   if (!persona?.dni) return 0;
-  return sumarDeudaCliente(persona.dni, '>=', inicioMesPeru());
-}
-
-// Deuda pendiente de ANTES de este mes (todo lo emitido en meses
-// anteriores, todavía sin pagar del todo) — para calcular el "sobrante" en
-// limiteEsteMesDe. No se mezcla con deudaPendienteDe (que es solo de este
-// mes) para no contar la misma venta dos veces.
-function deudaAntesDeEsteMes(userId) {
-  if (!userId) return 0;
-  const persona = db.prepare('SELECT dni FROM users WHERE id = ?').get(userId);
-  if (!persona?.dni) return 0;
-  return sumarDeudaCliente(persona.dni, '<', inicioMesPeru());
-}
-
-// Tope de crédito que de verdad tiene disponible esta persona ESTE MES para
-// seguir comprando: su tope (categoría o excepción individual) menos el
-// "sobrante" de deuda que ya tenía de ANTES de este mes por encima de ese
-// tope — p.ej., si su tope es S/500 pero ya debía S/700 de antes (porque el
-// tope recién se puso después de que se le fiara eso), su sobrante es S/200
-// y este mes solo tiene S/300 de tope disponible (no los S/500 completos,
-// pero tampoco bloqueado del todo). Esto NO perdona ni da por pagada esa
-// deuda vieja — sigue intacta y se sigue cobrando aparte (Cuentas por
-// Cobrar) — es solo el criterio para calcular cuánto más se le puede dejar
-// comprar al crédito este mes.
-function limiteEsteMesDe(userId, categoria) {
-  const { limite, esPersonal } = limiteEfectivoDe(userId, categoria);
-  if (limite == null) return { limite: null, limiteEsteMes: null, sobrante: 0, esPersonal };
-  const sobrante = round2(Math.max(0, deudaAntesDeEsteMes(userId) - limite));
-  const limiteEsteMes = round2(Math.max(0, limite - sobrante));
-  return { limite, limiteEsteMes, sobrante, esPersonal };
+  return sumarDeudaCliente(persona.dni, inicioMesPeru());
 }
 
 // Valida que una venta al crédito nueva (de `userId`, resuelto con
 // staffDeCliente a partir del Cliente de la venta — NUNCA de quien la
 // registra ni de a quién se le atribuyó), con `saldoPendienteNuevo` (total
 // - monto pagado ahora) de saldo, no haga que su deuda pendiente DE ESTE MES
-// (ver deudaPendienteDe) supere su tope disponible ESTE MES (ver
-// limiteEsteMesDe — ya descuenta el sobrante de deuda de antes, si lo
-// tiene). Devuelve un mensaje de error listo para el 400, o null si no hay
-// problema (incluye el caso sin tope configurado para esa categoría,
-// cliente real sin tope, o venta de Gerencia).
+// (ver deudaPendienteDe) supere el tope de su categoría o su excepción
+// individual (ver limiteEfectivoDe). Devuelve un mensaje de error listo
+// para el 400, o null si no hay problema (incluye el caso sin tope
+// configurado para esa categoría, cliente real sin tope, o venta de
+// Gerencia).
 function validarLimiteAbonado(userId, saldoPendienteNuevo) {
   if (!(saldoPendienteNuevo > 0)) return null;
   const categoria = categoriaDe(userId);
   if (!categoria) return null;
-  const { limiteEsteMes } = limiteEsteMesDe(userId, categoria);
-  if (limiteEsteMes == null) return null;
+  const { limite } = limiteEfectivoDe(userId, categoria);
+  if (limite == null) return null;
   const deudaActual = deudaPendienteDe(userId);
   const deudaTotal = round2(deudaActual + saldoPendienteNuevo);
-  if (deudaTotal > limiteEsteMes + 0.005) {
+  if (deudaTotal > limite + 0.005) {
     const persona = db.prepare('SELECT full_name FROM users WHERE id = ?').get(userId);
     const nombre = persona?.full_name || 'Esta persona';
     // A pedido: mensaje corto y accionable para quien está registrando la
     // venta (un vendedor/cajero cualquiera, no solo Gerencia) — sin el
     // detalle técnico de deuda/tope de antes, que no le servía para saber
     // qué hacer. "Sin crédito" cuando ya no le queda nada disponible (ej.
-    // tope en 0, ya alcanzó su tope, o el sobrante de meses anteriores ya se
-    // comió todo su tope de este mes); si todavía le queda algo pero no
+    // tope en 0, o ya alcanzó su tope); si todavía le queda algo pero no
     // alcanza para ESTA venta, se le dice cuánto le queda.
-    const creditoRestante = round2(limiteEsteMes - deudaActual);
+    const creditoRestante = round2(limite - deudaActual);
     if (creditoRestante <= 0) {
       return `${nombre} no tiene crédito disponible este mes — cambia la forma de pago.`;
     }
@@ -194,5 +160,5 @@ function validarLimiteAbonado(userId, saldoPendienteNuevo) {
 
 module.exports = {
   CATEGORIAS, categoriaDe, limiteDe, limiteOverrideDe, limiteEfectivoDe, staffDeCliente, inicioMesPeru, mesActual,
-  ajusteDeudaEsteMesDe, deudaPendienteDe, deudaAntesDeEsteMes, limiteEsteMesDe, validarLimiteAbonado,
+  ajusteDeudaEsteMesDe, deudaPendienteDe, validarLimiteAbonado,
 };
