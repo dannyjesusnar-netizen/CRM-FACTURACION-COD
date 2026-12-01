@@ -3013,12 +3013,14 @@ export default function Configuracion() {
                   <p style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: -8 }}>
                     Monto máximo de deuda pendiente <strong>de este mes</strong> (ventas "abonado" emitidas este mes, sin
                     cobrar del todo) que se le permite acumular a cada categoría de personal — el tope se reinicia cada
-                    mes: lo que debe de un mes anterior no cuenta acá (se sigue cobrando aparte, ver Cuentas por Cobrar)
-                    ni le quita crédito nuevo este mes. Solo cuenta cuando la venta es para esa persona misma — o sea,
-                    cuando ella es el Cliente de la Nota de Venta (compra algo para sí misma a crédito), no cuando
-                    atiende o registra una venta normal para un cliente cualquiera. Si una nueva compra propia hace que
-                    supere su tope de este mes, el sistema no deja grabarla. Déjalo vacío para no poner límite a esa
-                    categoría.
+                    mes. Lo que debe de un mes anterior se sigue cobrando aparte (ver Cuentas por Cobrar) y no se da por
+                    pagado, pero si esa deuda vieja supera el tope, el sobrante se le descuenta a su tope disponible
+                    este mes (ver la columna "Disponible este mes" en "Límite de crédito por persona" más abajo) — no
+                    queda totalmente bloqueado, pero tampoco con el tope completo. Solo cuenta cuando la venta es para
+                    esa persona misma — o sea, cuando ella es el Cliente de la Nota de Venta (compra algo para sí misma
+                    a crédito), no cuando atiende o registra una venta normal para un cliente cualquiera. Si una nueva
+                    compra propia hace que supere su tope disponible de este mes, el sistema no deja grabarla. Déjalo
+                    vacío para no poner límite a esa categoría.
                   </p>
                   <div className="table-scroll">
                     <table className="data-table">
@@ -3106,6 +3108,7 @@ export default function Configuracion() {
                           <th>Sede</th>
                           <th style={{ textAlign: 'right' }}>Deuda pendiente (este mes)</th>
                           <th style={{ textAlign: 'right' }}>Tope de su categoría</th>
+                          <th style={{ textAlign: 'right' }}>Disponible este mes</th>
                           <th>Excepción individual (S/)</th>
                           <th></th>
                         </tr>
@@ -3120,6 +3123,14 @@ export default function Configuracion() {
                               <td>{p.sucursal_nombre || '—'}</td>
                               <td style={{ textAlign: 'right' }}>S/ {Number(p.deuda_pendiente || 0).toFixed(2)}</td>
                               <td style={{ textAlign: 'right' }}>{p.limite_categoria != null ? `S/ ${Number(p.limite_categoria).toFixed(2)}` : 'Sin límite'}</td>
+                              <td style={{ textAlign: 'right' }}>
+                                {p.limite_disponible_mes != null ? `S/ ${Number(p.limite_disponible_mes).toFixed(2)}` : 'Sin límite'}
+                                {Number(p.sobrante_mes_anterior) > 0 && (
+                                  <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
+                                    (−S/ {Number(p.sobrante_mes_anterior).toFixed(2)} por deuda de antes)
+                                  </div>
+                                )}
+                              </td>
                               <td>
                                 <input
                                   type="number" min="0" step="0.01" placeholder="Usa el de su categoría"
@@ -3140,7 +3151,7 @@ export default function Configuracion() {
                             </tr>
                           ))}
                         {personasLimiteAbonado.length === 0 && (
-                          <tr><td colSpan={7} className="empty-row">No hay Trainers, Supervisores o Vendedores activos todavía.</td></tr>
+                          <tr><td colSpan={8} className="empty-row">No hay Trainers, Supervisores o Vendedores activos todavía.</td></tr>
                         )}
                       </tbody>
                     </table>

@@ -1,7 +1,7 @@
 const express = require('express');
 const db = require('../db');
 const { requireAuth, requireGerencia } = require('../middleware/auth');
-const { CATEGORIAS, deudaPendienteDe, limiteDe, inicioMesPeru } = require('../utils/limitesAbonado');
+const { CATEGORIAS, deudaPendienteDe, limiteDe, inicioMesPeru, limiteEsteMesDe } = require('../utils/limitesAbonado');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -75,9 +75,11 @@ router.put('/', requireGerencia, (req, res) => {
 
 // GET /api/limites-abonado/personas?q= -> Trainers/Supervisores/Vendedores
 // activos (con o sin usuario de login, ver /api/users/operativos) con su
-// categoría, sede, deuda pendiente hoy, el tope heredado de su categoría y
-// su excepción individual si Gerencia le puso una (ver
-// limites_abonado_usuario) — para la lista de "Límite por persona" de
+// categoría, sede, deuda pendiente de este mes, el tope heredado de su
+// categoría, su excepción individual si Gerencia le puso una (ver
+// limites_abonado_usuario) y el tope que de verdad tiene disponible este
+// mes (limite_disponible_mes — descuenta el sobrante de deuda de antes del
+// tope, ver limiteEsteMesDe) — para la lista de "Límite por persona" de
 // Configuración. Exclusivo de Gerencia: muestra deuda de cada empleado por
 // nombre.
 router.get('/personas', requireGerencia, (req, res) => {
@@ -97,12 +99,17 @@ router.get('/personas', requireGerencia, (req, res) => {
   const overrides = new Map(
     db.prepare('SELECT user_id, monto_maximo FROM limites_abonado_usuario').all().map((f) => [f.user_id, f.monto_maximo])
   );
-  res.json(personas.map((p) => ({
-    ...p,
-    deuda_pendiente: deudaPendienteDe(p.id),
-    limite_categoria: limiteDe(p.categoria_staff),
-    limite_personal: overrides.has(p.id) ? overrides.get(p.id) : null,
-  })));
+  res.json(personas.map((p) => {
+    const { limiteEsteMes, sobrante } = limiteEsteMesDe(p.id, p.categoria_staff);
+    return {
+      ...p,
+      deuda_pendiente: deudaPendienteDe(p.id),
+      limite_categoria: limiteDe(p.categoria_staff),
+      limite_personal: overrides.has(p.id) ? overrides.get(p.id) : null,
+      limite_disponible_mes: limiteEsteMes,
+      sobrante_mes_anterior: sobrante,
+    };
+  }));
 });
 
 // PUT /api/limites-abonado/personas/:id { monto_maximo } -> excepción
