@@ -6,15 +6,30 @@ import { useToast } from '../context/ToastContext';
 import MetodoPagoQr from '../components/MetodoPagoQr';
 import ExportButton from '../components/ExportButton';
 import { exportarTabla } from '../utils/excelImport';
+import { hoyPeru } from '../utils/fechas';
 
 function round2(n) {
   return Math.round((n + Number.EPSILON) * 100) / 100;
 }
 
 function tipoLabel(d) {
+  if (d._source === 'ajuste') return 'Ajuste manual';
   if (d._source === 'nota_venta') return 'Nota de Venta Interna';
   if (d.tipo_comprobante === 'factura') return 'Factura';
   return 'Boleta';
+}
+
+// Las filas "ajuste" (ver limites_abonado_ajuste_mes) no tienen un
+// comprobante real detrás — no hay serie/número que mostrar.
+function comprobanteLabel(d) {
+  if (d._source === 'ajuste') return `Ajuste — ${d.mes}`;
+  return `${d.serie}-${String(d.numero).padStart(6, '0')}`;
+}
+
+function baseCobroDe(d) {
+  if (d._source === 'ajuste') return '/limites-abonado/ajustes';
+  if (d._source === 'nota_venta') return '/notas-venta';
+  return '/invoices';
 }
 
 export default function CuentasPorCobrar() {
@@ -25,6 +40,10 @@ export default function CuentasPorCobrar() {
   const [monto, setMonto] = useState('');
   const [medio, setMedio] = useState('efectivo');
   const [observacion, setObservacion] = useState('');
+  // Por defecto hoy, pero editable — a pedido, para poder registrar un
+  // cobro que en realidad se hizo antes (atrasados con el sistema) y que
+  // cuadre en Caja el día que de verdad se cobró, no el día que se registra.
+  const [fecha, setFecha] = useState(hoyPeru());
   const [error, setError] = useState('');
   const [metodosPago, setMetodosPago] = useState([]);
   const [q, setQ] = useState('');
@@ -42,6 +61,7 @@ export default function CuentasPorCobrar() {
   const [marcando, setMarcando] = useState(null); // grupo de cliente para "Marcar todo pagado"
   const [medioMarcar, setMedioMarcar] = useState('efectivo');
   const [observacionMarcar, setObservacionMarcar] = useState('');
+  const [fechaMarcar, setFechaMarcar] = useState(hoyPeru());
   const [errorMarcar, setErrorMarcar] = useState('');
 
   useEffect(() => {
@@ -56,10 +76,32 @@ export default function CuentasPorCobrar() {
     Promise.all([
       api.get('/invoices/deudas', { params }),
       api.get('/notas-venta/deudas', { params }),
-    ]).then(([invRes, nvRes]) => {
+      api.get('/limites-abonado/ajustes/deudas', { params }),
+    ]).then(([invRes, nvRes, ajusteRes]) => {
       const invRows = invRes.data.map((r) => ({ ...r, _source: 'invoice' }));
       const nvRows = nvRes.data.map((r) => ({ ...r, _source: 'nota_venta' }));
-      const merged = [...invRows, ...nvRows].sort((a, b) => (a.fecha_emision < b.fecha_emision ? -1 : 1));
+      // Ajuste manual de "Deuda pendiente (este mes)" (ver Configuración →
+      // Límite de crédito por persona): no es un comprobante real, pero sí
+      // una deuda cobrable — se muestra igual que cualquier otra, con el
+      // mismo "molde" de campos (client_id queda null, no hay un Cliente
+      // real detrás necesariamente).
+      const ajusteRows = ajusteRes.data.map((r) => ({
+        _source: 'ajuste',
+        id: r.user_id,
+        mes: r.mes,
+        fecha_emision: `${r.mes}-01`,
+        moneda: 'PEN',
+        total: r.total,
+        monto_pagado: round2(r.total - r.saldo),
+        saldo: r.saldo,
+        client_id: null,
+        cliente_nombre: r.nombre,
+        cliente_documento: r.dni,
+        cliente_tipo_documento: 'DNI',
+        vendedor_nombre: null,
+        sede_nombre: r.sede_nombre,
+      }));
+      const merged = [...invRows, ...nvRows, ...ajusteRows].sort((a, b) => (a.fecha_emision < b.fecha_emision ? -1 : 1));
       setDeudas(merged);
     });
   }
@@ -68,6 +110,7 @@ export default function CuentasPorCobrar() {
     setCobrando(d);
     setMonto(d.saldo.toFixed(2));
     setMedio('efectivo');
+    setFecha(hoyPeru());
     setError('');
   }
 
@@ -75,8 +118,8 @@ export default function CuentasPorCobrar() {
     e.preventDefault();
     setError('');
     try {
-      const base = cobrando._source === 'nota_venta' ? '/notas-venta' : '/invoices';
-      await api.post(`${base}/${cobrando.id}/cobros`, { monto: Number(monto), medio, observacion });
+      const base = baseCobroDe(cobrando);
+      await api.post(`${base}/${cobrando.id}/cobros`, { monto: Number(monto), medio, observacion, fecha });
       toast.success('Cobro registrado.');
       setCobrando(null);
       load();
@@ -102,21 +145,25 @@ export default function CuentasPorCobrar() {
   const totalAdeudadoPEN = round2(deudasFiltradas.filter((d) => d.moneda !== 'USD').reduce((s, d) => s + d.saldo, 0));
   const totalAdeudadoUSD = round2(deudasFiltradas.filter((d) => d.moneda === 'USD').reduce((s, d) => s + d.saldo, 0));
 
-  // Vista Resumen: cuánto debe cada cliente en total, agrupando sus
-  // comprobantes pendientes (puede tener varias facturas/notas a la vez).
+  // Vista Resumen: cuánto debe cada persona en total, agrupando sus
+  // comprobantes pendientes (puede tener varias facturas/notas a la vez) —
+  // se agrupa por documento, no por client_id: un ajuste manual (ver más
+  // arriba) no tiene un client_id real, pero sí el mismo DNI que su Cliente
+  // si la persona también compró a crédito como tal, así quedan juntos.
   const resumenPorCliente = [];
   const indicePorCliente = new Map();
   for (const d of deudasFiltradas) {
-    const key = d.client_id;
+    const key = d.cliente_documento;
     let g = indicePorCliente.get(key);
     if (!g) {
       g = {
-        client_id: key, cliente_nombre: d.cliente_nombre, cliente_documento: d.cliente_documento,
+        key, client_id: d.client_id, cliente_nombre: d.cliente_nombre, cliente_documento: d.cliente_documento,
         cliente_tipo_documento: d.cliente_tipo_documento, items: [], totalPEN: 0, totalUSD: 0,
       };
       indicePorCliente.set(key, g);
       resumenPorCliente.push(g);
     }
+    if (!g.client_id && d.client_id) g.client_id = d.client_id;
     g.items.push(d);
     if (d.moneda === 'USD') g.totalUSD = round2(g.totalUSD + d.saldo);
     else g.totalPEN = round2(g.totalPEN + d.saldo);
@@ -127,6 +174,7 @@ export default function CuentasPorCobrar() {
     setMarcando(grupo);
     setMedioMarcar('efectivo');
     setObservacionMarcar('');
+    setFechaMarcar(hoyPeru());
     setErrorMarcar('');
   }
 
@@ -135,8 +183,8 @@ export default function CuentasPorCobrar() {
     setErrorMarcar('');
     try {
       for (const d of marcando.items) {
-        const base = d._source === 'nota_venta' ? '/notas-venta' : '/invoices';
-        await api.post(`${base}/${d.id}/cobros`, { monto: d.saldo, medio: medioMarcar, observacion: observacionMarcar || 'Pago de fin de mes' });
+        const base = baseCobroDe(d);
+        await api.post(`${base}/${d.id}/cobros`, { monto: d.saldo, medio: medioMarcar, observacion: observacionMarcar || 'Pago de fin de mes', fecha: fechaMarcar });
       }
       toast.success(`Se marcó como pagado ${marcando.items.length} comprobante(s) de ${marcando.cliente_nombre}.`);
       setMarcando(null);
@@ -150,7 +198,7 @@ export default function CuentasPorCobrar() {
     const header = ['Fecha', 'Comprobante', 'Tipo', 'Sede', 'Cliente', 'Documento', 'Vendedor', 'Total', 'Pagado', 'Saldo'];
     const rows = deudasFiltradas.map((d) => [
       d.fecha_emision,
-      `${d.serie}-${String(d.numero).padStart(6, '0')}`,
+      comprobanteLabel(d),
       tipoLabel(d),
       d.sede_nombre || '',
       d.cliente_nombre,
@@ -173,7 +221,7 @@ export default function CuentasPorCobrar() {
         CUENTAS POR COBRAR
       </h1>
       <p style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: -8 }}>
-        Ventas y notas de venta interna emitidas como "Abonado" (crédito) con saldo pendiente. Total adeudado: <strong>S/ {totalAdeudadoPEN.toFixed(2)}</strong>
+        Ventas y notas de venta interna emitidas como "Abonado" (crédito) con saldo pendiente, más los ajustes manuales de deuda (ver Configuración → Límite de crédito por persona). Total adeudado: <strong>S/ {totalAdeudadoPEN.toFixed(2)}</strong>
         {totalAdeudadoUSD > 0 && <> + <strong>$ {totalAdeudadoUSD.toFixed(2)}</strong></>}
       </p>
 
@@ -224,7 +272,7 @@ export default function CuentasPorCobrar() {
             {deudasFiltradas.map((d) => (
               <tr key={`${d._source}-${d.id}`}>
                 <td>{d.fecha_emision}</td>
-                <td>{d.serie}-{String(d.numero).padStart(6, '0')}</td>
+                <td>{comprobanteLabel(d)}</td>
                 <td>{tipoLabel(d)}</td>
                 <td>{d.sede_nombre}</td>
                 <td>{d.cliente_nombre}</td>
@@ -254,7 +302,7 @@ export default function CuentasPorCobrar() {
           </thead>
           <tbody>
             {resumenPorCliente.map((g) => (
-              <Fragment key={g.client_id}>
+              <Fragment key={g.key}>
                 <tr>
                   <td>{g.cliente_nombre}</td>
                   <td>{g.cliente_tipo_documento} {g.cliente_documento}</td>
@@ -264,16 +312,16 @@ export default function CuentasPorCobrar() {
                     {g.totalUSD > 0 && <> + <strong>$ {g.totalUSD.toFixed(2)}</strong></>}
                   </td>
                   <td className="row-actions">
-                    <button className="btn-link" onClick={() => setExpandido(expandido === g.client_id ? null : g.client_id)}>
-                      {expandido === g.client_id ? 'Ocultar' : 'Ver detalle'}
+                    <button className="btn-link" onClick={() => setExpandido(expandido === g.key ? null : g.key)}>
+                      {expandido === g.key ? 'Ocultar' : 'Ver detalle'}
                     </button>
                     <button className="btn-link" onClick={() => abrirMarcarTodo(g)}>Marcar todo pagado</button>
                   </td>
                 </tr>
-                {expandido === g.client_id && g.items.map((d) => (
+                {expandido === g.key && g.items.map((d) => (
                   <tr key={`${d._source}-${d.id}`} className="caja-row-auto">
                     <td colSpan={2} style={{ paddingLeft: 28 }}>
-                      {d.fecha_emision} · {d.serie}-{String(d.numero).padStart(6, '0')} · {tipoLabel(d)}
+                      {d.fecha_emision} · {comprobanteLabel(d)} · {tipoLabel(d)}
                       {d.sede_nombre ? ` · ${d.sede_nombre}` : ''}
                     </td>
                     <td></td>
@@ -299,11 +347,13 @@ export default function CuentasPorCobrar() {
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <h2>Registrar cobro — {cobrando.cliente_nombre}</h2>
             <p style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
-              Comprobante {cobrando.serie}-{String(cobrando.numero).padStart(6, '0')} · Saldo pendiente: S/ {cobrando.saldo.toFixed(2)}
+              {cobrando._source === 'ajuste' ? comprobanteLabel(cobrando) : `Comprobante ${comprobanteLabel(cobrando)}`} · Saldo pendiente: S/ {cobrando.saldo.toFixed(2)}
             </p>
             <form onSubmit={handleSubmitCobro}>
               <label>Monto a cobrar</label>
               <input required type="number" min="0.01" step="0.01" max={cobrando.saldo} value={monto} onChange={(e) => setMonto(e.target.value)} />
+              <label>Fecha del cobro</label>
+              <input required type="date" max={hoyPeru()} value={fecha} onChange={(e) => setFecha(e.target.value)} />
               <label>Medio</label>
               <select value={medio} onChange={(e) => setMedio(e.target.value)}>
                 {metodosPago.map((m) => (
@@ -340,6 +390,8 @@ export default function CuentasPorCobrar() {
                   <option key={m.codigo} value={m.codigo}>{m.icono} {m.nombre}</option>
                 ))}
               </select>
+              <label>Fecha del cobro</label>
+              <input required type="date" max={hoyPeru()} value={fechaMarcar} onChange={(e) => setFechaMarcar(e.target.value)} />
               <label>Observación (opcional)</label>
               <input value={observacionMarcar} onChange={(e) => setObservacionMarcar(e.target.value)} placeholder="Ej: Pago de fin de mes" />
               {errorMarcar && <div className="form-error">{errorMarcar}</div>}

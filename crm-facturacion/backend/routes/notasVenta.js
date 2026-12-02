@@ -29,6 +29,14 @@ function esMetodoPagoValido(codigo) {
   return !!db.prepare('SELECT 1 FROM metodos_pago WHERE codigo = ? AND activo = 1').get(codigo);
 }
 
+// Ver el mismo helper en routes/invoices.js.
+function fechaCobroValida(fecha) {
+  const hoy = hoyPeru();
+  if (!fecha) return hoy;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || fecha > hoy) return null;
+  return fecha;
+}
+
 // Cuentas por cobrar es visible tanto desde Ventas como desde Caja y Bancos,
 // así que estos tres endpoints se registran ANTES del candado general
 // `requirePermiso('ventas')` de más abajo — mismo patrón que invoices.js. El
@@ -84,10 +92,11 @@ router.get('/:id/cobros', requireVerCuentasPorCobrar, (req, res) => {
   res.json(rows);
 });
 
-// POST /api/notas-venta/:id/cobros { monto, medio, observacion } -> registra
-// un cobro contra el saldo pendiente. Cualquiera con permiso para registrar
-// cobros puede cobrar una de cualquier sede, no solo la propia (ver
-// comentario de /deudas más arriba).
+// POST /api/notas-venta/:id/cobros { monto, medio, observacion, fecha } ->
+// registra un cobro contra el saldo pendiente. `fecha` es opcional (por
+// defecto hoy) — ver fechaCobroValida. Cualquiera con permiso para
+// registrar cobros puede cobrar una de cualquier sede, no solo la propia
+// (ver comentario de /deudas más arriba).
 router.post('/:id/cobros', requireRegistrarCobro, (req, res) => {
   const nv = db.prepare('SELECT * FROM notas_venta WHERE id = ?').get(req.params.id);
   if (!nv) return res.status(404).json({ error: 'Nota de venta interna no encontrada.' });
@@ -97,9 +106,13 @@ router.post('/:id/cobros', requireRegistrarCobro, (req, res) => {
   if (nv.estado !== 'emitido') {
     return res.status(400).json({ error: 'La nota de venta está anulada.' });
   }
-  const { monto, medio, observacion } = req.body || {};
+  const { monto, medio, observacion, fecha } = req.body || {};
   if (!esMetodoPagoValido(medio)) {
     return res.status(400).json({ error: 'Selecciona un método de pago válido.' });
+  }
+  const fechaCobro = fechaCobroValida(fecha);
+  if (!fechaCobro) {
+    return res.status(400).json({ error: 'La fecha del cobro no es válida (no puede ser una fecha futura).' });
   }
   const saldoActual = round2(nv.total - nv.monto_pagado);
   const montoNum = round2(Number(monto || 0));
@@ -109,20 +122,19 @@ router.post('/:id/cobros', requireRegistrarCobro, (req, res) => {
   }
   const client = db.prepare('SELECT nombre FROM clients WHERE id = ?').get(nv.client_id);
   const referencia = `${nv.serie}-${String(nv.numero).padStart(6, '0')}`;
-  const hoy = hoyPeru();
 
   const registrar = db.transaction(() => {
     db.prepare('UPDATE notas_venta SET monto_pagado = monto_pagado + ? WHERE id = ?').run(montoNum, nv.id);
     db.prepare(
-      `INSERT INTO nota_venta_cobros (nota_venta_id, monto, medio, observacion, created_by) VALUES (?, ?, ?, ?, ?)`
-    ).run(nv.id, montoNum, medio, observacion || null, req.user?.id || null);
+      `INSERT INTO nota_venta_cobros (nota_venta_id, monto, medio, observacion, fecha, created_by) VALUES (?, ?, ?, ?, ?, ?)`
+    ).run(nv.id, montoNum, medio, observacion || null, fechaCobro, req.user?.id || null);
     // sucursal_id: la sede DUEÑA de la deuda (nv.sucursal_id), no la sede
     // activa de quien registra el cobro — ver el mismo comentario en
     // routes/invoices.js.
     db.prepare(
       `INSERT INTO caja_movimientos (fecha, tipo, medio, categoria, monto, descripcion, created_by, sucursal_id, nota_venta_id)
        VALUES (?, 'ingreso', ?, 'cuentas_cobrar', ?, ?, ?, ?, ?)`
-    ).run(hoy, medio, montoNum, `Cobro - ${referencia} - ${client?.nombre || ''}`, req.user?.id || null, nv.sucursal_id, nv.id);
+    ).run(fechaCobro, medio, montoNum, `Cobro - ${referencia} - ${client?.nombre || ''}`, req.user?.id || null, nv.sucursal_id, nv.id);
   });
   registrar();
 
@@ -443,6 +455,33 @@ router.put('/:id/atribuido-a', requireAccionSupervisor('reatribuir_venta', 'No t
      FROM notas_venta nv LEFT JOIN users u ON u.id = nv.created_by LEFT JOIN users au ON au.id = nv.atribuido_a
      WHERE nv.id = ?`
   ).get(req.params.id);
+  res.json(updated);
+});
+
+// PUT /api/notas-venta/:id/forma-pago { forma_pago } — mismo patrón que
+// PUT /api/invoices/:id/forma-pago: corrige la forma de pago de una venta
+// al contado ya emitida (ej. POS en vez de Yape), lo que de paso corrige el
+// cuadre de caja del día (suma directo por notas_venta.forma_pago, ver
+// utils/cajaCalculos.js). "abonado" no se edita desde acá — tiene su
+// propio flujo de cobros y tope de crédito.
+router.put('/:id/forma-pago', requireAccionSupervisor('editar_forma_pago', 'No tienes permiso para editar la forma de pago de esta venta.'), (req, res) => {
+  const nv = db.prepare('SELECT * FROM notas_venta WHERE id = ? AND sucursal_id = ?').get(req.params.id, req.sucursalId);
+  if (!nv) return res.status(404).json({ error: 'Nota de venta interna no encontrada.' });
+  if (nv.estado === 'anulado') {
+    return res.status(400).json({ error: 'No se puede editar la forma de pago de una nota de venta anulada.' });
+  }
+  if (nv.forma_pago === 'abonado') {
+    return res.status(400).json({ error: 'Esta venta es "abonado" — no se puede corregir desde acá, hay que anularla y volver a emitirla.' });
+  }
+  const { forma_pago } = req.body || {};
+  if (forma_pago === 'abonado') {
+    return res.status(400).json({ error: 'No se puede cambiar a "abonado" desde acá — anula la nota de venta y vuelve a emitirla con la forma de pago correcta.' });
+  }
+  if (!esMetodoPagoValido(forma_pago)) {
+    return res.status(400).json({ error: 'forma_pago inválida. Debe ser un método de pago activo.' });
+  }
+  db.prepare('UPDATE notas_venta SET forma_pago = ? WHERE id = ?').run(forma_pago, nv.id);
+  const updated = db.prepare('SELECT * FROM notas_venta WHERE id = ?').get(nv.id);
   res.json(updated);
 });
 
