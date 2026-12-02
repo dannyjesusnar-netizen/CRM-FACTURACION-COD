@@ -92,10 +92,11 @@ router.get('/:id/cobros', requireVerCuentasPorCobrar, (req, res) => {
   res.json(rows);
 });
 
-// POST /api/invoices/:id/cobros { monto, medio, observacion } -> registra un
-// cobro contra el saldo pendiente. Cualquiera con permiso para registrar
-// cobros puede cobrar una deuda de cualquier sede, no solo la propia — ver
-// comentario de /deudas más arriba.
+// POST /api/invoices/:id/cobros { monto, medio, observacion, fecha } ->
+// registra un cobro contra el saldo pendiente. `fecha` es opcional (por
+// defecto hoy) — ver fechaCobroValida. Cualquiera con permiso para
+// registrar cobros puede cobrar una deuda de cualquier sede, no solo la
+// propia — ver comentario de /deudas más arriba.
 router.post('/:id/cobros', requireRegistrarCobro, (req, res) => {
   const invoice = db.prepare('SELECT * FROM invoices WHERE id = ?').get(req.params.id);
   if (!invoice) return res.status(404).json({ error: 'Comprobante no encontrado.' });
@@ -105,9 +106,13 @@ router.post('/:id/cobros', requireRegistrarCobro, (req, res) => {
   if (invoice.estado !== 'emitido') {
     return res.status(400).json({ error: 'El comprobante está anulado.' });
   }
-  const { monto, medio, observacion } = req.body || {};
+  const { monto, medio, observacion, fecha } = req.body || {};
   if (!esMetodoPagoValido(medio)) {
     return res.status(400).json({ error: 'Selecciona un método de pago válido.' });
+  }
+  const fechaCobro = fechaCobroValida(fecha);
+  if (!fechaCobro) {
+    return res.status(400).json({ error: 'La fecha del cobro no es válida (no puede ser una fecha futura).' });
   }
   const saldoActual = round2(invoice.total - invoice.monto_pagado);
   const montoNum = round2(Number(monto || 0));
@@ -117,21 +122,22 @@ router.post('/:id/cobros', requireRegistrarCobro, (req, res) => {
   }
   const client = db.prepare('SELECT nombre FROM clients WHERE id = ?').get(invoice.client_id);
   const referenciaComprobante = `${invoice.serie}-${String(invoice.numero).padStart(6, '0')}`;
-  const hoy = hoyPeru();
 
   const registrar = db.transaction(() => {
     db.prepare('UPDATE invoices SET monto_pagado = monto_pagado + ? WHERE id = ?').run(montoNum, invoice.id);
     db.prepare(
-      `INSERT INTO cobros (invoice_id, monto, medio, observacion, created_by) VALUES (?, ?, ?, ?, ?)`
-    ).run(invoice.id, montoNum, medio, observacion || null, req.user?.id || null);
+      `INSERT INTO cobros (invoice_id, monto, medio, observacion, fecha, created_by) VALUES (?, ?, ?, ?, ?, ?)`
+    ).run(invoice.id, montoNum, medio, observacion || null, fechaCobro, req.user?.id || null);
     // sucursal_id: la sede DUEÑA de la deuda (invoice.sucursal_id), no la
     // sede activa de quien registra el cobro — Gerencia puede cobrar una
     // deuda de cualquier sede sin tener que cambiar de sede primero, y el
-    // ingreso debe cuadrar en el arqueo de Caja de la sede correcta.
+    // ingreso debe cuadrar en el arqueo de Caja de la sede correcta. La
+    // fecha es la elegida (fechaCobro), no necesariamente hoy — ver
+    // fechaCobroValida.
     db.prepare(
       `INSERT INTO caja_movimientos (fecha, tipo, medio, categoria, monto, descripcion, created_by, sucursal_id, invoice_id)
        VALUES (?, 'ingreso', ?, 'cuentas_cobrar', ?, ?, ?, ?, ?)`
-    ).run(hoy, medio, montoNum, `Cobro - ${referenciaComprobante} - ${client?.nombre || ''}`, req.user?.id || null, invoice.sucursal_id, invoice.id);
+    ).run(fechaCobro, medio, montoNum, `Cobro - ${referenciaComprobante} - ${client?.nombre || ''}`, req.user?.id || null, invoice.sucursal_id, invoice.id);
   });
   registrar();
 
@@ -270,6 +276,19 @@ const CLIENTE_GENERICO_DOCUMENTO = '10000000'; // "CLIENTES VARIOS", sembrado en
 function esMetodoPagoValido(codigo) {
   if (!codigo) return false;
   return !!db.prepare('SELECT 1 FROM metodos_pago WHERE codigo = ? AND activo = 1').get(codigo);
+}
+
+// Fecha "de negocio" opcional de un cobro (ver cobros.fecha) — a pedido:
+// por defecto es hoy, pero se puede elegir una fecha pasada (p.ej. un cobro
+// que ya se hizo antes y recién se está poniendo al día en el sistema). Es
+// la fecha que cuenta para el cuadre de Caja de ese día, no el momento real
+// en que se registra (ver created_at). Nunca una fecha futura: no se puede
+// cobrar algo que todavía no se ha cobrado. null = fecha inválida.
+function fechaCobroValida(fecha) {
+  const hoy = hoyPeru();
+  if (!fecha) return hoy;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || fecha > hoy) return null;
+  return fecha;
 }
 
 router.post('/', async (req, res) => {

@@ -113,6 +113,7 @@ CREATE TABLE IF NOT EXISTS cobros (
   monto REAL NOT NULL,
   medio TEXT NOT NULL,                           -- efectivo | tarjeta | banco | otros
   observacion TEXT,
+  fecha TEXT,                                    -- fecha "de negocio" del cobro (puede ser una fecha pasada, a elección de quien lo registra) — created_at sigue siendo cuándo se registró de verdad
   created_by INTEGER REFERENCES users(id),
   created_at TEXT DEFAULT (datetime('now'))
 );
@@ -512,6 +513,7 @@ CREATE TABLE IF NOT EXISTS nota_venta_cobros (
   monto REAL NOT NULL,
   medio TEXT NOT NULL,
   observacion TEXT,
+  fecha TEXT,                                    -- ver el mismo campo en 'cobros'
   created_by INTEGER REFERENCES users(id),
   created_at TEXT DEFAULT (datetime('now'))
 );
@@ -592,6 +594,7 @@ CREATE TABLE IF NOT EXISTS limites_abonado_ajuste_cobros (
   monto REAL NOT NULL,
   medio TEXT NOT NULL,
   observacion TEXT,
+  fecha TEXT,                                    -- ver el mismo campo en 'cobros'
   created_by INTEGER REFERENCES users(id),
   created_at TEXT DEFAULT (datetime('now'))
 );
@@ -1628,6 +1631,29 @@ CREATE TABLE IF NOT EXISTS caja_turnos (
   if (!ajusteMesColumns.includes('monto_original')) {
     db.exec("ALTER TABLE limites_abonado_ajuste_mes ADD COLUMN monto_original REAL NOT NULL DEFAULT 0");
     db.exec("UPDATE limites_abonado_ajuste_mes SET monto_original = monto");
+  }
+
+  // cobros.fecha / nota_venta_cobros.fecha: columna nueva — permite registrar
+  // un cobro con una fecha "de negocio" distinta de hoy (p.ej. uno que ya se
+  // cobró antes y recién se está poniendo al día en el sistema), que es la
+  // que cuenta para el cuadre de Caja de ese día (ver POST /:id/cobros en
+  // invoices.js/notasVenta.js). Backfill: un cobro que ya existía de antes
+  // de esta migración se registró el mismo día que se cobró, así que su
+  // created_at (hora de Perú ya aplicada al guardarlo) es la fecha correcta.
+  const cobrosColumns = db.prepare("PRAGMA table_info(cobros)").all().map((c) => c.name);
+  if (!cobrosColumns.includes('fecha')) {
+    db.exec("ALTER TABLE cobros ADD COLUMN fecha TEXT");
+    db.exec("UPDATE cobros SET fecha = date(created_at) WHERE fecha IS NULL");
+  }
+  const notaVentaCobrosColumns = db.prepare("PRAGMA table_info(nota_venta_cobros)").all().map((c) => c.name);
+  if (!notaVentaCobrosColumns.includes('fecha')) {
+    db.exec("ALTER TABLE nota_venta_cobros ADD COLUMN fecha TEXT");
+    db.exec("UPDATE nota_venta_cobros SET fecha = date(created_at) WHERE fecha IS NULL");
+  }
+  const ajusteCobrosColumns = db.prepare("PRAGMA table_info(limites_abonado_ajuste_cobros)").all().map((c) => c.name);
+  if (!ajusteCobrosColumns.includes('fecha')) {
+    db.exec("ALTER TABLE limites_abonado_ajuste_cobros ADD COLUMN fecha TEXT");
+    db.exec("UPDATE limites_abonado_ajuste_cobros SET fecha = date(created_at) WHERE fecha IS NULL");
   }
 
   // Backfill: el toggle "Tablero de Ventas" (Configuración → Roles →

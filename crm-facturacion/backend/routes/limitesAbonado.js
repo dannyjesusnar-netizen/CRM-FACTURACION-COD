@@ -25,6 +25,14 @@ function esMetodoPagoValido(codigo) {
   return !!db.prepare('SELECT 1 FROM metodos_pago WHERE codigo = ? AND activo = 1').get(codigo);
 }
 
+// Ver el mismo helper en routes/invoices.js.
+function fechaCobroValida(fecha) {
+  const hoy = hoyPeru();
+  if (!fecha) return hoy;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || fecha > hoy) return null;
+  return fecha;
+}
+
 // Deuda pendiente DE ESTE MES, sumada entre todas las personas de una
 // categoría — solo de contexto en Configuración, para que Gerencia vea
 // cuánto le afectaría bajar el tope antes de guardarlo (no se usa para
@@ -189,13 +197,14 @@ router.get('/ajustes/deudas', requireVerCuentasPorCobrar, (req, res) => {
   res.json(rows.map((r) => ({ ...r, saldo: round2(r.saldo), total: round2(r.total) })));
 });
 
-// POST /api/limites-abonado/ajustes/:userId/cobros { monto, medio, observacion }
-// -> registra un cobro contra el ajuste manual de deuda de esa persona (mes
-// actual), igual que POST /invoices/:id/cobros pero sin comprobante real
-// detrás: descuenta directo de limites_abonado_ajuste_mes.monto (que es a
-// la vez el saldo de Cuentas por Cobrar Y la "Deuda pendiente (este mes)"
-// que ve el tope de crédito — se liberan juntos) y queda en Caja como
-// cualquier otro cobro.
+// POST /api/limites-abonado/ajustes/:userId/cobros { monto, medio,
+// observacion, fecha } -> registra un cobro contra el ajuste manual de
+// deuda de esa persona (mes actual), igual que POST /invoices/:id/cobros
+// pero sin comprobante real detrás: descuenta directo de
+// limites_abonado_ajuste_mes.monto (que es a la vez el saldo de Cuentas por
+// Cobrar Y la "Deuda pendiente (este mes)" que ve el tope de crédito — se
+// liberan juntos) y queda en Caja como cualquier otro cobro. `fecha` es
+// opcional (por defecto hoy) — ver fechaCobroValida.
 router.post('/ajustes/:userId/cobros', requireRegistrarCobro, (req, res) => {
   const userId = Number(req.params.userId);
   const mes = mesActual();
@@ -203,9 +212,13 @@ router.post('/ajustes/:userId/cobros', requireRegistrarCobro, (req, res) => {
   if (!ajuste || ajuste.monto <= 0.005) {
     return res.status(404).json({ error: 'Esta persona no tiene un ajuste de deuda pendiente este mes.' });
   }
-  const { monto, medio, observacion } = req.body || {};
+  const { monto, medio, observacion, fecha } = req.body || {};
   if (!esMetodoPagoValido(medio)) {
     return res.status(400).json({ error: 'Selecciona un método de pago válido.' });
+  }
+  const fechaCobro = fechaCobroValida(fecha);
+  if (!fechaCobro) {
+    return res.status(400).json({ error: 'La fecha del cobro no es válida (no puede ser una fecha futura).' });
   }
   const saldoActual = round2(ajuste.monto);
   const montoNum = round2(Number(monto || 0));
@@ -214,17 +227,16 @@ router.post('/ajustes/:userId/cobros', requireRegistrarCobro, (req, res) => {
     return res.status(400).json({ error: `El monto no puede superar el saldo pendiente (S/ ${saldoActual.toFixed(2)}).` });
   }
   const persona = db.prepare('SELECT full_name, sucursal_id FROM users WHERE id = ?').get(userId);
-  const hoy = hoyPeru();
 
   const registrar = db.transaction(() => {
     db.prepare('UPDATE limites_abonado_ajuste_mes SET monto = monto - ? WHERE user_id = ? AND mes = ?').run(montoNum, userId, mes);
     db.prepare(
-      `INSERT INTO limites_abonado_ajuste_cobros (user_id, mes, monto, medio, observacion, created_by) VALUES (?, ?, ?, ?, ?, ?)`
-    ).run(userId, mes, montoNum, medio, observacion || null, req.user?.id || null);
+      `INSERT INTO limites_abonado_ajuste_cobros (user_id, mes, monto, medio, observacion, fecha, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)`
+    ).run(userId, mes, montoNum, medio, observacion || null, fechaCobro, req.user?.id || null);
     db.prepare(
       `INSERT INTO caja_movimientos (fecha, tipo, medio, categoria, monto, descripcion, created_by, sucursal_id)
        VALUES (?, 'ingreso', ?, 'cuentas_cobrar', ?, ?, ?, ?)`
-    ).run(hoy, medio, montoNum, `Cobro - Ajuste de crédito ${mes} - ${persona?.full_name || ''}`, req.user?.id || null, persona?.sucursal_id || null);
+    ).run(fechaCobro, medio, montoNum, `Cobro - Ajuste de crédito ${mes} - ${persona?.full_name || ''}`, req.user?.id || null, persona?.sucursal_id || null);
   });
   registrar();
 

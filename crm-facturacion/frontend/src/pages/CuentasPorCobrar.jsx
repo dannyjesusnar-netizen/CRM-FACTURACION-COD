@@ -6,6 +6,7 @@ import { useToast } from '../context/ToastContext';
 import MetodoPagoQr from '../components/MetodoPagoQr';
 import ExportButton from '../components/ExportButton';
 import { exportarTabla } from '../utils/excelImport';
+import { hoyPeru } from '../utils/fechas';
 
 function round2(n) {
   return Math.round((n + Number.EPSILON) * 100) / 100;
@@ -39,6 +40,10 @@ export default function CuentasPorCobrar() {
   const [monto, setMonto] = useState('');
   const [medio, setMedio] = useState('efectivo');
   const [observacion, setObservacion] = useState('');
+  // Por defecto hoy, pero editable — a pedido, para poder registrar un
+  // cobro que en realidad se hizo antes (atrasados con el sistema) y que
+  // cuadre en Caja el día que de verdad se cobró, no el día que se registra.
+  const [fecha, setFecha] = useState(hoyPeru());
   const [error, setError] = useState('');
   const [metodosPago, setMetodosPago] = useState([]);
   const [q, setQ] = useState('');
@@ -56,6 +61,7 @@ export default function CuentasPorCobrar() {
   const [marcando, setMarcando] = useState(null); // grupo de cliente para "Marcar todo pagado"
   const [medioMarcar, setMedioMarcar] = useState('efectivo');
   const [observacionMarcar, setObservacionMarcar] = useState('');
+  const [fechaMarcar, setFechaMarcar] = useState(hoyPeru());
   const [errorMarcar, setErrorMarcar] = useState('');
 
   useEffect(() => {
@@ -104,6 +110,7 @@ export default function CuentasPorCobrar() {
     setCobrando(d);
     setMonto(d.saldo.toFixed(2));
     setMedio('efectivo');
+    setFecha(hoyPeru());
     setError('');
   }
 
@@ -112,7 +119,7 @@ export default function CuentasPorCobrar() {
     setError('');
     try {
       const base = baseCobroDe(cobrando);
-      await api.post(`${base}/${cobrando.id}/cobros`, { monto: Number(monto), medio, observacion });
+      await api.post(`${base}/${cobrando.id}/cobros`, { monto: Number(monto), medio, observacion, fecha });
       toast.success('Cobro registrado.');
       setCobrando(null);
       load();
@@ -167,6 +174,7 @@ export default function CuentasPorCobrar() {
     setMarcando(grupo);
     setMedioMarcar('efectivo');
     setObservacionMarcar('');
+    setFechaMarcar(hoyPeru());
     setErrorMarcar('');
   }
 
@@ -176,7 +184,7 @@ export default function CuentasPorCobrar() {
     try {
       for (const d of marcando.items) {
         const base = baseCobroDe(d);
-        await api.post(`${base}/${d.id}/cobros`, { monto: d.saldo, medio: medioMarcar, observacion: observacionMarcar || 'Pago de fin de mes' });
+        await api.post(`${base}/${d.id}/cobros`, { monto: d.saldo, medio: medioMarcar, observacion: observacionMarcar || 'Pago de fin de mes', fecha: fechaMarcar });
       }
       toast.success(`Se marcó como pagado ${marcando.items.length} comprobante(s) de ${marcando.cliente_nombre}.`);
       setMarcando(null);
@@ -344,6 +352,8 @@ export default function CuentasPorCobrar() {
             <form onSubmit={handleSubmitCobro}>
               <label>Monto a cobrar</label>
               <input required type="number" min="0.01" step="0.01" max={cobrando.saldo} value={monto} onChange={(e) => setMonto(e.target.value)} />
+              <label>Fecha del cobro</label>
+              <input required type="date" max={hoyPeru()} value={fecha} onChange={(e) => setFecha(e.target.value)} />
               <label>Medio</label>
               <select value={medio} onChange={(e) => setMedio(e.target.value)}>
                 {metodosPago.map((m) => (
@@ -380,6 +390,8 @@ export default function CuentasPorCobrar() {
                   <option key={m.codigo} value={m.codigo}>{m.icono} {m.nombre}</option>
                 ))}
               </select>
+              <label>Fecha del cobro</label>
+              <input required type="date" max={hoyPeru()} value={fechaMarcar} onChange={(e) => setFechaMarcar(e.target.value)} />
               <label>Observación (opcional)</label>
               <input value={observacionMarcar} onChange={(e) => setObservacionMarcar(e.target.value)} placeholder="Ej: Pago de fin de mes" />
               {errorMarcar && <div className="form-error">{errorMarcar}</div>}
