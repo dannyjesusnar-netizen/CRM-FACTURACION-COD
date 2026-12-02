@@ -559,18 +559,41 @@ CREATE TABLE IF NOT EXISTS limites_abonado_usuario (
 -- puntual ('YYYY-MM') — reemplaza el cálculo automático (suma de sus ventas
 -- "abonado" de ese mes sin cobrar del todo) solo para efectos del tope de
 -- crédito (ver utils/limitesAbonado.js: deudaPendienteDe). Para cuando
--- Gerencia ya le descontó/cobró algo por fuera del sistema (ej. planilla) y
--- el número calculado no refleja la realidad — NO modifica ni salda ningún
--- comprobante real: Cuentas por Cobrar sigue mostrando la deuda real tal
--- cual. Se reinicia solo al cambiar de mes (la fila queda pero deja de
--- aplicar en cuanto el mes ya no es el actual).
+-- Gerencia ya sabe que debe un monto puntual que el cálculo automático no
+-- refleja (ej. una deuda vieja que quiere que SÍ cuente este mes). A
+-- diferencia de antes, 'monto' SÍ es una deuda real y cobrable: aparece en
+-- Cuentas por Cobrar (ver routes/limitesAbonado.js: GET /ajustes/deudas) y
+-- se le puede registrar un cobro (POST /ajustes/:id/cobros), que descuenta
+-- de 'monto' — y por lo tanto del tope de crédito disponible — igual que un
+-- cobro normal. No toca ningún comprobante real (invoice/nota_venta). Se
+-- reinicia solo al cambiar de mes (la fila queda pero deja de aplicar en
+-- cuanto el mes ya no es el actual). 'monto_original' es el valor que
+-- Gerencia puso la última vez (vía PUT /personas/:id/deuda-mes) — sirve
+-- solo para mostrar "Total/Pagado/Saldo" en Cuentas por Cobrar; 'monto' es
+-- siempre el saldo pendiente real.
 CREATE TABLE IF NOT EXISTS limites_abonado_ajuste_mes (
   user_id INTEGER NOT NULL REFERENCES users(id),
   mes TEXT NOT NULL,
   monto REAL NOT NULL,
+  monto_original REAL NOT NULL DEFAULT 0,
   updated_at TEXT DEFAULT (datetime('now')),
   updated_by INTEGER REFERENCES users(id),
   PRIMARY KEY (user_id, mes)
+);
+
+-- Historial de cobros contra un ajuste manual de limites_abonado_ajuste_mes
+-- (ver POST /api/limites-abonado/ajustes/:id/cobros) — mismo rol que la
+-- tabla 'cobros' para invoices, pero sin invoice_id porque acá no hay un
+-- comprobante real detrás, solo el ajuste.
+CREATE TABLE IF NOT EXISTS limites_abonado_ajuste_cobros (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  mes TEXT NOT NULL,
+  monto REAL NOT NULL,
+  medio TEXT NOT NULL,
+  observacion TEXT,
+  created_by INTEGER REFERENCES users(id),
+  created_at TEXT DEFAULT (datetime('now'))
 );
 
 -- Mensajes que cualquier cuenta le escribe al asistente ODIN (widget
@@ -1597,6 +1620,16 @@ CREATE TABLE IF NOT EXISTS caja_turnos (
     db.exec("ALTER TABLE caja_turnos ADD COLUMN cerrado_automaticamente INTEGER NOT NULL DEFAULT 0");
   }
 
+  // limites_abonado_ajuste_mes.monto_original: columna nueva (ver su
+  // comentario arriba) — en una fila que ya existía de antes de esta
+  // migración, `monto` es lo único que había, así que es también el total
+  // correcto (nunca se le registró un cobro todavía).
+  const ajusteMesColumns = db.prepare("PRAGMA table_info(limites_abonado_ajuste_mes)").all().map((c) => c.name);
+  if (!ajusteMesColumns.includes('monto_original')) {
+    db.exec("ALTER TABLE limites_abonado_ajuste_mes ADD COLUMN monto_original REAL NOT NULL DEFAULT 0");
+    db.exec("UPDATE limites_abonado_ajuste_mes SET monto_original = monto");
+  }
+
   // Backfill: el toggle "Tablero de Ventas" (Configuración → Roles →
   // Inicio) es nuevo — antes de que existiera, cualquier rol llamado
   // "Supervisor" ya veía el Tablero de Ventas del Dashboard de forma
@@ -1673,6 +1706,8 @@ CREATE TABLE IF NOT EXISTS caja_turnos (
 
     CREATE INDEX IF NOT EXISTS idx_caja_movimientos_sucursal_fecha ON caja_movimientos(sucursal_id, fecha);
     CREATE INDEX IF NOT EXISTS idx_pagos_qr_sucursal_created ON pagos_qr(sucursal_id, created_at);
+
+    CREATE INDEX IF NOT EXISTS idx_limites_abonado_ajuste_cobros_user_mes ON limites_abonado_ajuste_cobros(user_id, mes);
 
     CREATE INDEX IF NOT EXISTS idx_users_dni_activo ON users(dni, activo);
     CREATE INDEX IF NOT EXISTS idx_users_categoria_staff_activo ON users(categoria_staff, activo);
