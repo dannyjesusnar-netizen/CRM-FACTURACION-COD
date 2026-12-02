@@ -446,6 +446,33 @@ router.put('/:id/atribuido-a', requireAccionSupervisor('reatribuir_venta', 'No t
   res.json(updated);
 });
 
+// PUT /api/notas-venta/:id/forma-pago { forma_pago } — mismo patrón que
+// PUT /api/invoices/:id/forma-pago: corrige la forma de pago de una venta
+// al contado ya emitida (ej. POS en vez de Yape), lo que de paso corrige el
+// cuadre de caja del día (suma directo por notas_venta.forma_pago, ver
+// utils/cajaCalculos.js). "abonado" no se edita desde acá — tiene su
+// propio flujo de cobros y tope de crédito.
+router.put('/:id/forma-pago', requireAccionSupervisor('editar_forma_pago', 'No tienes permiso para editar la forma de pago de esta venta.'), (req, res) => {
+  const nv = db.prepare('SELECT * FROM notas_venta WHERE id = ? AND sucursal_id = ?').get(req.params.id, req.sucursalId);
+  if (!nv) return res.status(404).json({ error: 'Nota de venta interna no encontrada.' });
+  if (nv.estado === 'anulado') {
+    return res.status(400).json({ error: 'No se puede editar la forma de pago de una nota de venta anulada.' });
+  }
+  if (nv.forma_pago === 'abonado') {
+    return res.status(400).json({ error: 'Esta venta es "abonado" — no se puede corregir desde acá, hay que anularla y volver a emitirla.' });
+  }
+  const { forma_pago } = req.body || {};
+  if (forma_pago === 'abonado') {
+    return res.status(400).json({ error: 'No se puede cambiar a "abonado" desde acá — anula la nota de venta y vuelve a emitirla con la forma de pago correcta.' });
+  }
+  if (!esMetodoPagoValido(forma_pago)) {
+    return res.status(400).json({ error: 'forma_pago inválida. Debe ser un método de pago activo.' });
+  }
+  db.prepare('UPDATE notas_venta SET forma_pago = ? WHERE id = ?').run(forma_pago, nv.id);
+  const updated = db.prepare('SELECT * FROM notas_venta WHERE id = ?').get(nv.id);
+  res.json(updated);
+});
+
 router.get('/:id/pdf', async (req, res) => {
   const nv = db.prepare(
     `SELECT nv.*, c.nombre AS cliente_nombre, c.numero_documento AS cliente_documento,

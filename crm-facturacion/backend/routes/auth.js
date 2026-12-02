@@ -72,6 +72,10 @@ function construirUsuarioCliente(user) {
     // que sigue reservado a Gerencia/Supervisor sin pasar por ese toggle.
     puede_ver_tablero: puedeVerTableroVentas(user),
     puede_reatribuir_venta: tieneAccionSupervisor(user, 'reatribuir_venta'),
+    // Corregir la forma de pago de una venta ya emitida (ej. el cajero marcó
+    // POS por error y era Yape) — ver PUT /invoices/:id/forma-pago y
+    // PUT /notas-venta/:id/forma-pago.
+    puede_editar_forma_pago: tieneAccionSupervisor(user, 'editar_forma_pago'),
     // Aprobar/rechazar traslados pendientes (ver routes/traslados.js) — un
     // vendedor de sede solo puede crearlos, no aprobarlos.
     puede_aprobar_traslados: tieneAccionSupervisor(user, 'aprobar_traslados'),

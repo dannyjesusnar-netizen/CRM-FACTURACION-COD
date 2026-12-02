@@ -103,6 +103,7 @@ const ACCIONES_POR_MODULO = {
   supervisor: [
     { key: 'aprobar_traslados', label: 'Aprobar o rechazar traslados de stock entre sedes' },
     { key: 'reatribuir_venta', label: 'Reatribuir una venta a otro vendedor/entrenador' },
+    { key: 'editar_forma_pago', label: 'Corregir la forma de pago de una venta ya emitida (ej. POS en vez de Yape)' },
     { key: 'cambiar_sede', label: 'Cambiar de sede desde el selector rápido de la barra superior' },
     { key: 'compartir_tablero', label: 'Ver y compartir el Tablero de Ventas de todas las sedes' },
     { key: 'canales_movimiento', label: 'Administrar los canales de movimiento de inventario' },

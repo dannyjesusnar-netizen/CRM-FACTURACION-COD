@@ -884,6 +884,36 @@ router.put('/:id/atribuido-a', requireAccionSupervisor('reatribuir_venta', 'No t
   res.json(updated);
 });
 
+// PUT /api/invoices/:id/forma-pago { forma_pago } — corrige, después de
+// emitida, la forma de pago de una venta al contado (ej. el cajero marcó
+// "POS" por error y en realidad fue "Yape"). Esto también corrige el
+// cuadre de caja del día, que suma directo por invoices.forma_pago (ver
+// utils/cajaCalculos.js), así que de paso arregla el descuadre que dejó el
+// error. Solo entre métodos de pago simples: "abonado" tiene su propio
+// flujo (cobros, tope de crédito, Cuentas por Cobrar) y "mixto" su propio
+// desglose (tabla pagos) — ninguno de los dos se edita desde acá, hay que
+// anular y volver a emitir si se equivocaron con esos.
+router.put('/:id/forma-pago', requireAccionSupervisor('editar_forma_pago', 'No tienes permiso para editar la forma de pago de esta venta.'), (req, res) => {
+  const invoice = db.prepare('SELECT * FROM invoices WHERE id = ? AND sucursal_id = ?').get(req.params.id, req.sucursalId);
+  if (!invoice) return res.status(404).json({ error: 'Comprobante no encontrado.' });
+  if (invoice.estado === 'anulado') {
+    return res.status(400).json({ error: 'No se puede editar la forma de pago de un comprobante anulado.' });
+  }
+  if (invoice.forma_pago === 'abonado' || invoice.forma_pago === 'mixto') {
+    return res.status(400).json({ error: 'Esta venta es "abonado" o "mixto" — no se puede corregir desde acá, hay que anularla y volver a emitirla.' });
+  }
+  const { forma_pago } = req.body || {};
+  if (forma_pago === 'abonado' || forma_pago === 'mixto') {
+    return res.status(400).json({ error: 'No se puede cambiar a "abonado" o "mixto" desde acá — anula el comprobante y vuelve a emitirlo con la forma de pago correcta.' });
+  }
+  if (!esMetodoPagoValido(forma_pago)) {
+    return res.status(400).json({ error: 'forma_pago inválida. Debe ser un método de pago activo.' });
+  }
+  db.prepare('UPDATE invoices SET forma_pago = ? WHERE id = ?').run(forma_pago, invoice.id);
+  const updated = db.prepare('SELECT * FROM invoices WHERE id = ?').get(invoice.id);
+  res.json(updated);
+});
+
 router.get('/:id/pdf', async (req, res) => {
   const invoice = db.prepare(
     `SELECT i.*, c.nombre AS cliente_nombre, c.numero_documento AS cliente_documento,

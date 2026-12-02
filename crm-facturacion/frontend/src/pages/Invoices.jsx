@@ -144,6 +144,7 @@ export default function Invoices() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const puedeReatribuir = !!user?.puede_reatribuir_venta;
+  const puedeEditarFormaPago = !!user?.puede_editar_forma_pago;
   const [invoices, setInvoices] = useState([]);
   const [metodosPago, setMetodosPago] = useState([]);
   const [entrenadores, setEntrenadores] = useState([]);
@@ -279,6 +280,20 @@ export default function Invoices() {
       toast.success('Venta reatribuida.');
     } catch (err) {
       toast.error(err.response?.data?.error || 'No se pudo reatribuir la venta.');
+    }
+  }
+
+  async function handleEditarFormaPago(inv, nuevaFormaPago) {
+    if (nuevaFormaPago === inv.forma_pago) return;
+    try {
+      const base = inv._source === 'nota_venta' ? '/notas-venta' : '/invoices';
+      const res = await api.put(`${base}/${inv.id}/forma-pago`, { forma_pago: nuevaFormaPago });
+      setInvoices((rows) => rows.map((r) => (
+        r._source === inv._source && r.id === inv.id ? { ...r, forma_pago: res.data.forma_pago } : r
+      )));
+      toast.success('Forma de pago corregida.');
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'No se pudo corregir la forma de pago.');
     }
   }
 
@@ -444,7 +459,20 @@ export default function Invoices() {
                   </td>
                   <td style={{ textAlign: 'right' }}>S/ {Number(inv.subtotal).toFixed(2)}</td>
                   <td style={{ textAlign: 'right' }}>S/ {Number(inv.total).toFixed(2)}</td>
-                  <td>{formaPagoLabel(inv.forma_pago)}</td>
+                  <td>
+                    {puedeEditarFormaPago && inv.estado !== 'anulado' && inv.forma_pago !== 'abonado' && inv.forma_pago !== 'mixto' ? (
+                      <select
+                        value={inv.forma_pago || ''}
+                        onChange={(e) => handleEditarFormaPago(inv, e.target.value)}
+                        title="Corregir la forma de pago (ej. se marcó POS en vez de Yape)"
+                      >
+                        {!inv.forma_pago && <option value="">Efectivo</option>}
+                        {metodosPago.map((m) => <option key={m.codigo} value={m.codigo}>{m.icono} {m.nombre}</option>)}
+                      </select>
+                    ) : (
+                      formaPagoLabel(inv.forma_pago)
+                    )}
+                  </td>
                   <td>
                     <EnviadoIcon inv={inv} />
                   </td>
