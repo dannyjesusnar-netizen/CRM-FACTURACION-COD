@@ -3097,9 +3097,10 @@ export default function Configuracion() {
                     bloqueada hasta que le cambies el número. Déjalo vacío para quitar la excepción y que vuelva a
                     seguir el de su categoría. <strong>Deuda pendiente (este mes)</strong> normalmente la calcula el
                     sistema solo (sumando sus compras propias al crédito de este mes sin cobrar del todo), pero si ya
-                    le cobraste algo por fuera del sistema (ej. descuento por planilla) y el número no refleja la
-                    realidad, puedes corregirlo a mano — esto NO marca ningún comprobante como pagado ni cambia nada
-                    en Cuentas por Cobrar, solo ajusta el número que se usa para calcular su crédito disponible. Se
+                    sabes que debe un monto puntual que el cálculo automático no refleja, puedes corregirlo a mano —
+                    esto NO toca ningún comprobante real (no marca nada como pagado ni anulado), pero SÍ aparece como
+                    una deuda cobrable más en Cuentas por Cobrar, bajo el nombre de esa persona ("Ajuste manual");
+                    cuando le registres un cobro ahí, se descuenta tanto de Cuentas por Cobrar como de este número. Se
                     reinicia solo (vuelve a calcularse automático) en cuanto empiece el siguiente mes.
                   </p>
                   {excepcionesLimiteAbonado.length > 0 && (
