@@ -350,6 +350,13 @@ router.get('/ventas-detalle', requireAlgunPermiso(['ventas', 'reportes']), (req,
   // routes/invoices.js POST /), no en invoices.forma_pago, que solo guarda
   // el texto "mixto". Solo aplica a Boletas/Facturas/Notas de Crédito — las
   // Notas de Venta Interna no tienen pago mixto, por eso NULL en esa mitad.
+  // metodo_trabajo/costo/costo_total: datos del producto (contado/crédito/
+  // consignación con el proveedor, y el precio de compra) — a diferencia de
+  // GET /products, acá sí se exponen (sin ocultarlos como `visible` en
+  // routes/products.js), porque este reporte ya es exclusivo de quien tenga
+  // el permiso "exportador" de Configuración (Gerencia lo asigna a propósito,
+  // no es un listado de productos de uso diario). costo_total sigue el mismo
+  // signo que cantidad/subtotal_item (negativo en una Nota de Crédito).
   const sql = `
     SELECT i.fecha_emision, suc.nombre AS sede,
       CASE i.tipo_comprobante WHEN 'factura' THEN 'Factura' WHEN 'boleta' THEN 'Boleta' WHEN 'nota_credito' THEN 'Nota de crédito' ELSE i.tipo_comprobante END AS tipo,
@@ -368,6 +375,9 @@ router.get('/ventas-detalle', requireAlgunPermiso(['ventas', 'reportes']), (req,
       i.estado,
       u.full_name AS vendedor_nombre, au.full_name AS atribuido_nombre,
       ${ATRIBUIDO_CATEGORIA_EXPR('au')} AS atribuido_categoria,
+      COALESCE(p.metodo_trabajo, '') AS metodo_trabajo,
+      p.precio_compra AS costo,
+      ROUND(COALESCE(p.precio_compra, 0) * (CASE WHEN i.tipo_comprobante = 'nota_credito' THEN -ii.cantidad ELSE ii.cantidad END), 2) AS costo_total,
       (SELECT GROUP_CONCAT(COALESCE(mp.nombre, c.medio) || ' S/' || printf('%.2f', c.monto), ' + ')
        FROM cobros c LEFT JOIN metodos_pago mp ON mp.codigo = c.medio
        WHERE c.invoice_id = i.id) AS detalle_pago_mixto
@@ -393,6 +403,9 @@ router.get('/ventas-detalle', requireAlgunPermiso(['ventas', 'reportes']), (req,
       nv.forma_pago, nv.descuento_global_pct, nv.total AS total_venta, nv.estado,
       u2.full_name AS vendedor_nombre, au2.full_name AS atribuido_nombre,
       ${ATRIBUIDO_CATEGORIA_EXPR('au2')} AS atribuido_categoria,
+      COALESCE(p2.metodo_trabajo, '') AS metodo_trabajo,
+      p2.precio_compra AS costo,
+      ROUND(COALESCE(p2.precio_compra, 0) * nvi.cantidad, 2) AS costo_total,
       NULL AS detalle_pago_mixto
     FROM nota_venta_items nvi
     JOIN notas_venta nv ON nv.id = nvi.nota_venta_id
