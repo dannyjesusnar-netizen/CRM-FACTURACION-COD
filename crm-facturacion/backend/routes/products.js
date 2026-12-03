@@ -60,13 +60,28 @@ const CANAL_SUBQUERY = `(
   ORDER BY m.id DESC LIMIT 1
 ) AS canal_origen`;
 
+// Sede cuyo stock se muestra en el listado: por defecto la sede activa
+// (req.sucursalId), pero se puede pedir una puntual con ?sucursal_id= — a
+// pedido, para que el filtro "Sede" de Inventario → Productos deje elegir
+// cualquier sede de la empresa, no solo "Mi sede"/"Todas las sedes" (stock
+// agregado, ver conStockDeSede/stock_total). Se valida contra `sucursales`
+// para no aceptar cualquier número; si no es válida, se ignora y se usa la
+// sede activa como siempre.
+function resolverSucursalParaStock(req) {
+  const pedida = Number(req.query.sucursal_id);
+  if (!pedida) return req.sucursalId;
+  const existe = db.prepare('SELECT 1 FROM sucursales WHERE id = ? AND activo = 1').get(pedida);
+  return existe ? pedida : req.sucursalId;
+}
+
 router.get('/', (req, res) => {
   const q = (req.query.q || '').trim();
   const categoria = (req.query.categoria || '').trim();
   const linea = (req.query.linea || '').trim().toLowerCase();
   const proveedorId = (req.query.proveedor_id || '').trim();
+  const sucursalParaStock = resolverSucursalParaStock(req);
   let sql = `SELECT p.*, ${PROVEEDOR_SUBQUERY}, ${CANAL_SUBQUERY} FROM products p WHERE p.activo = 1`;
-  const params = [req.sucursalId];
+  const params = [sucursalParaStock];
   if (categoria) {
     sql += ' AND p.categoria = ?';
     params.push(categoria);
@@ -89,7 +104,7 @@ router.get('/', (req, res) => {
     rows = rows.filter((r) => coincideProducto(q, r.nombre, `${r.codigo || ''} ${r.codigo_barras || ''}`));
   }
   const mostrarStock = tienePermiso(req.user, 'inventario');
-  res.json(rows.map((r) => conStockDeSede(r, req.sucursalId, mostrarStock)));
+  res.json(rows.map((r) => conStockDeSede(r, sucursalParaStock, mostrarStock)));
 });
 
 router.get('/categorias', (req, res) => {

@@ -79,12 +79,15 @@ export default function Products() {
   const [categoriaFiltro, setCategoriaFiltro] = useState('');
   const [lineaFiltro, setLineaFiltro] = useState('');
   const [proveedorFiltro, setProveedorFiltro] = useState('');
-  // Ver el stock sumado de todas las sedes en vez del de la sede activa —
-  // solo Gerencia/Supervisor (mismo criterio que el Tablero de Ventas,
-  // user.puede_ver_tablero). El backend ya manda ambos valores en cada fila
-  // (stock = sede activa, stock_total = todas las sedes), así que acá solo
-  // se decide cuál mostrar, sin pedir nada nuevo al servidor.
-  const [verTodasSedes, setVerTodasSedes] = useState(false);
+  // Filtro "Sede" del stock mostrado — solo Gerencia/Supervisor (mismo
+  // criterio que el Tablero de Ventas, user.puede_ver_tablero): '' = mi sede
+  // (la activa), 'todas' = suma de todas las sedes (stock_total, que el
+  // backend ya manda en cada fila sin pedirlo aparte), o el id de una sede
+  // puntual — a pedido, para poder ver el stock de cualquier sede de la
+  // empresa sin tener que cambiar la sede activa primero (ver load(), que
+  // manda sucursal_id al backend en ese caso).
+  const [sedeFiltro, setSedeFiltro] = useState('');
+  const [sucursales, setSucursales] = useState([]);
   const [form, setForm] = useState(EMPTY_FORM);
   const [editingId, setEditingId] = useState(null);
   const [showForm, setShowForm] = useState(false);
@@ -116,6 +119,7 @@ export default function Products() {
     if (categoriaFiltro) params.categoria = categoriaFiltro;
     if (lineaFiltro) params.linea = lineaFiltro;
     if (proveedorFiltro) params.proveedor_id = proveedorFiltro;
+    if (sedeFiltro && sedeFiltro !== 'todas') params.sucursal_id = sedeFiltro;
     api.get('/products', { params }).then((res) => setProducts(res.data));
   }
 
@@ -123,10 +127,16 @@ export default function Products() {
     return api.get('/suppliers').then((res) => setSuppliers(res.data));
   }
 
-  useEffect(() => { load(); }, []);
   useEffect(() => { api.get('/products/categorias').then((res) => setCategorias(res.data)); }, []);
   useEffect(() => { loadSuppliers(); }, []);
   useEffect(() => { api.get('/tipos-inventario', { params: { estado: 'activo' } }).then((res) => setTiposInventario(res.data)); }, []);
+  useEffect(() => { api.get('/sucursales').then((res) => setSucursales(res.data)).catch(() => {}); }, []);
+  // El stock mostrado depende de sedeFiltro (ver load()) — a diferencia de
+  // categoría/línea/proveedor, que solo se aplican al apretar "Buscar", este
+  // filtro recarga al toque: es un simple cambio de "qué sede mirar", no una
+  // búsqueda nueva. También cubre la carga inicial (sedeFiltro arranca en '').
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, [sedeFiltro]);
 
   function handleSearch(e) {
     e.preventDefault();
@@ -381,9 +391,10 @@ export default function Products() {
         {user?.puede_ver_tablero && (
           <div className="filter-field">
             <label>Sede</label>
-            <select value={verTodasSedes ? 'todas' : 'mi_sede'} onChange={(e) => setVerTodasSedes(e.target.value === 'todas')}>
-              <option value="mi_sede">Mi sede</option>
+            <select value={sedeFiltro} onChange={(e) => setSedeFiltro(e.target.value)}>
+              <option value="">Mi sede</option>
               <option value="todas">Todas las sedes</option>
+              {sucursales.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
             </select>
           </div>
         )}
@@ -439,14 +450,20 @@ export default function Products() {
                 <th>Proveedor</th>
                 <th>Método</th>
                 <th>Canal</th>
-                <th style={{ textAlign: 'right' }}>{verTodasSedes ? 'Stock (todas las sedes)' : 'Stock'}</th>
+                <th style={{ textAlign: 'right' }}>
+                  {sedeFiltro === 'todas'
+                    ? 'Stock (todas las sedes)'
+                    : sedeFiltro
+                      ? `Stock (${sucursales.find((s) => String(s.id) === String(sedeFiltro))?.nombre || 'sede'})`
+                      : 'Stock'}
+                </th>
                 <th style={{ textAlign: 'right' }}>Precio</th>
                 <th></th>
               </tr>
             </thead>
             <tbody>
               {products.map((p) => {
-                const stockMostrado = verTodasSedes ? p.stock_total : p.stock;
+                const stockMostrado = sedeFiltro === 'todas' ? p.stock_total : p.stock;
                 const afectacionLabel = AFECTACIONES_IGV.find((o) => o.value === p.afectacion_igv)?.label || '—';
                 return (
                   <tr key={p.id}>
