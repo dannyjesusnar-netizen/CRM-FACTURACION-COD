@@ -47,7 +47,11 @@ export default function CuentasPorCobrar() {
   const [error, setError] = useState('');
   const [metodosPago, setMetodosPago] = useState([]);
   const [q, setQ] = useState('');
-  const [desde, setDesde] = useState('');
+  // Por defecto, solo la deuda de ESTE MES (a pedido: una persona con meses
+  // sin pagar mostraba de entrada TODO lo que se le ha anotado desde
+  // siempre, difícil de leer) — "Desde" se puede borrar a mano, o con el
+  // enlace "Ver todo el historial" de abajo, para volver a ver todo.
+  const [desde, setDesde] = useState(hoyPeru().slice(0, 8) + '01');
   const [hasta, setHasta] = useState('');
   const [vista, setVista] = useState('detalle'); // 'detalle' | 'resumen'
   const [expandido, setExpandido] = useState(null); // client_id expandido en la vista Resumen
@@ -221,7 +225,15 @@ export default function CuentasPorCobrar() {
         CUENTAS POR COBRAR
       </h1>
       <p style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: -8 }}>
-        Ventas y notas de venta interna emitidas como "Abonado" (crédito) con saldo pendiente, más los ajustes manuales de deuda (ver Configuración → Límite de crédito por persona). Total adeudado: <strong>S/ {totalAdeudadoPEN.toFixed(2)}</strong>
+        Ventas y notas de venta interna emitidas como "Abonado" (crédito) con saldo pendiente, más los ajustes manuales de deuda (ver Configuración → Límite de crédito por persona). Por defecto, solo lo de este mes —{' '}
+        {(desde || hasta) ? (
+          <button type="button" className="btn-link" style={{ fontSize: 12, padding: 0 }} onClick={() => { setDesde(''); setHasta(''); }}>
+            ver todo el historial
+          </button>
+        ) : (
+          <strong>viendo todo el historial</strong>
+        )}
+        . Total adeudado: <strong>S/ {totalAdeudadoPEN.toFixed(2)}</strong>
         {totalAdeudadoUSD > 0 && <> + <strong>$ {totalAdeudadoUSD.toFixed(2)}</strong></>}
       </p>
 
