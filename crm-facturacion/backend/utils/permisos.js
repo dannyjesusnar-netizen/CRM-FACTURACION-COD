@@ -102,7 +102,7 @@ const ACCIONES_POR_MODULO = {
   // Gerencia la prende una por una para el rol que quiera.
   supervisor: [
     { key: 'aprobar_traslados', label: 'Aprobar o rechazar traslados de stock entre sedes' },
-    { key: 'aprobar_ingresos_stock', label: 'Aprobar o rechazar solicitudes de ingreso de stock (Registrar Movimiento)' },
+    { key: 'aprobar_ingresos_stock', label: 'Aprobar o rechazar solicitudes de movimiento de stock, ingreso o salida (Registrar Movimiento)' },
     { key: 'reatribuir_venta', label: 'Reatribuir una venta a otro vendedor/entrenador' },
     { key: 'editar_forma_pago', label: 'Corregir la forma de pago de una venta ya emitida (ej. POS en vez de Yape)' },
     { key: 'cambiar_sede', label: 'Cambiar de sede desde el selector rápido de la barra superior' },

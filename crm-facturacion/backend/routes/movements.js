@@ -23,7 +23,7 @@ const requireGerenciaOSupervisorCanales = requireAccionSupervisor(
 );
 const requireAprobadorIngresos = requireAccionSupervisor(
   'aprobar_ingresos_stock',
-  'No tienes permiso para aprobar o rechazar solicitudes de ingreso de stock.'
+  'No tienes permiso para aprobar o rechazar solicitudes de movimiento de stock.'
 );
 
 // GET /api/movements/canales — canales activos, para el selector al registrar
@@ -187,36 +187,40 @@ router.post('/', requireAccion('inventario', 'ajustes'), (req, res) => {
   }
 
   const cant = Number(cantidad);
-  if (cant < 0 && Math.abs(cant) > getStockSucursal(product_id, req.sucursalId)) {
-    return res.status(409).json({ error: `Stock insuficiente en esta sede (disponible: ${getStockSucursal(product_id, req.sucursalId)}).` });
-  }
   const codigoLote = cant > 0 ? (codigo_lote || '').toString().trim() : '';
   if (codigo_lote && cant <= 0) {
     return res.status(400).json({ error: 'El lote solo puede registrarse en un ingreso (cantidad positiva).' });
   }
 
+  // A pedido: un movimiento (ingreso O salida) de quien NO tiene el permiso
+  // de supervisor 'aprobar_ingresos_stock' no se aplica de una vez — queda
+  // como solicitud pendiente (ver tabla ingresos_pendientes) hasta que
+  // Gerencia o un Supervisor la apruebe o la rechace (mismo patrón que
+  // Traslados). Por eso acá NO se valida si hay stock suficiente para una
+  // salida — quien registra la solicitud no debe enterarse de cuánto stock
+  // hay (ver routes/products.js: ya no se le manda ese dato); esa
+  // validación la hace recién quien aprueba, en aplicarMovimientoAprobado.
+  const requiereAprobacion = !tieneAccionSupervisor(req.user, 'aprobar_ingresos_stock');
+
   let loteSalida = null;
   if (cant < 0 && lote_id) {
     loteSalida = db.prepare('SELECT * FROM lotes WHERE id = ? AND product_id = ? AND activo = 1').get(lote_id, product_id);
     if (!loteSalida) return res.status(404).json({ error: 'El lote seleccionado no existe o no pertenece a este producto.' });
-    if (loteSalida.cantidad_actual < Math.abs(cant)) {
+    if (!requiereAprobacion && loteSalida.cantidad_actual < Math.abs(cant)) {
       return res.status(409).json({ error: `Stock insuficiente en el lote ${loteSalida.codigo_lote} (disponible: ${loteSalida.cantidad_actual}).` });
     }
   }
+  if (!requiereAprobacion && cant < 0 && !loteSalida && Math.abs(cant) > getStockSucursal(product_id, req.sucursalId)) {
+    return res.status(409).json({ error: `Stock insuficiente en esta sede (disponible: ${getStockSucursal(product_id, req.sucursalId)}).` });
+  }
 
-  // A pedido: un ingreso (cant > 0) de quien NO tiene el permiso de
-  // supervisor 'aprobar_ingresos_stock' no se aplica de una vez — queda
-  // como solicitud pendiente (ver tabla ingresos_pendientes) hasta que
-  // Gerencia o un Supervisor la apruebe o la rechace (mismo patrón que
-  // Traslados). Una salida/ajuste negativo sigue aplicando directo, sin
-  // importar quién la registre — esto es solo para sumar stock.
-  if (cant > 0 && !tieneAccionSupervisor(req.user, 'aprobar_ingresos_stock')) {
+  if (requiereAprobacion) {
     const info = db.prepare(
-      `INSERT INTO ingresos_pendientes (product_id, cantidad, motivo, codigo_lote, fecha_vencimiento, canal, proveedor_ruc, proveedor_nombre, sucursal_id, created_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO ingresos_pendientes (product_id, cantidad, motivo, codigo_lote, fecha_vencimiento, canal, proveedor_ruc, proveedor_nombre, lote_id, sucursal_id, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).run(
       product_id, cant, motivo || null, codigoLote || null, (codigoLote ? (fecha_vencimiento || null) : null),
-      canalFinal, proveedorRuc || null, proveedorNombre, req.sucursalId, req.user?.id || null
+      canalFinal, proveedorRuc || null, proveedorNombre, loteSalida ? loteSalida.id : null, req.sucursalId, req.user?.id || null
     );
     const solicitud = db.prepare('SELECT * FROM ingresos_pendientes WHERE id = ?').get(info.lastInsertRowid);
     return res.status(201).json({ ok: true, pendiente: true, solicitud });
@@ -255,14 +259,34 @@ router.post('/', requireAccion('inventario', 'ajustes'), (req, res) => {
   res.status(201).json({ ok: true, stock: stockFinal });
 });
 
-// Aplica de verdad una solicitud de ingreso pendiente ya aprobada — mismo
-// efecto que las ramas "ingreso" de POST / de arriba (codigoLote ->
-// ingreso_lote, si no -> ajuste normal), pero recién en este momento: nada
-// de esto corrió cuando se creó la solicitud. created_by del movimiento
-// resultante es quien aprueba (quien de verdad ejecuta el ingreso ahora),
+// Aplica de verdad una solicitud de movimiento pendiente ya aprobada — mismo
+// efecto que las ramas correspondientes de POST / de arriba (codigo_lote ->
+// ingreso_lote, lote_id -> salida_lote, si no -> ajuste normal), pero recién
+// en este momento: nada de esto corrió cuando se creó la solicitud. Para una
+// salida, acá SÍ se valida que siga habiendo stock suficiente (pudo cambiar
+// entre que se pidió y se aprobó) — quien aprueba puede ver ese mensaje sin
+// problema, a diferencia de quien la pidió (lanza un error, que el endpoint
+// de abajo convierte en 409 sin tocar nada). created_by del movimiento
+// resultante es quien aprueba (quien de verdad ejecuta el movimiento ahora),
 // no quien lo pidió — igual criterio que Traslados al completarse.
-function aplicarIngresoAprobado(solicitud, aprobadoPorUserId) {
+function aplicarMovimientoAprobado(solicitud, aprobadoPorUserId) {
   return db.transaction(() => {
+    let loteSalida = null;
+    if (solicitud.cantidad < 0) {
+      if (solicitud.lote_id) {
+        loteSalida = db.prepare('SELECT * FROM lotes WHERE id = ?').get(solicitud.lote_id);
+        if (!loteSalida || loteSalida.cantidad_actual < Math.abs(solicitud.cantidad)) {
+          throw new Error(
+            loteSalida
+              ? `Stock insuficiente en el lote ${loteSalida.codigo_lote} (disponible: ${loteSalida.cantidad_actual}).`
+              : 'El lote de esa solicitud ya no existe.'
+          );
+        }
+      } else if (Math.abs(solicitud.cantidad) > getStockSucursal(solicitud.product_id, solicitud.sucursal_id)) {
+        throw new Error(`Stock insuficiente en esta sede (disponible: ${getStockSucursal(solicitud.product_id, solicitud.sucursal_id)}).`);
+      }
+    }
+
     db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?').run(solicitud.cantidad, solicitud.product_id);
     const updated = db.prepare('SELECT stock FROM products WHERE id = ?').get(solicitud.product_id);
     ajustarStockSucursal(solicitud.product_id, solicitud.sucursal_id, solicitud.cantidad);
@@ -276,6 +300,12 @@ function aplicarIngresoAprobado(solicitud, aprobadoPorUserId) {
         `INSERT INTO stock_movements (product_id, lote_id, tipo, cantidad, stock_resultante, motivo, referencia, canal, proveedor_ruc, proveedor_nombre, created_by, sucursal_id)
          VALUES (?, ?, 'ingreso_lote', ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).run(solicitud.product_id, loteInfo.lastInsertRowid, solicitud.cantidad, updated.stock, solicitud.motivo, solicitud.codigo_lote, solicitud.canal, solicitud.proveedor_ruc, solicitud.proveedor_nombre, aprobadoPorUserId, solicitud.sucursal_id);
+    } else if (loteSalida) {
+      db.prepare('UPDATE lotes SET cantidad_actual = cantidad_actual - ? WHERE id = ?').run(Math.abs(solicitud.cantidad), loteSalida.id);
+      db.prepare(
+        `INSERT INTO stock_movements (product_id, lote_id, tipo, cantidad, stock_resultante, motivo, referencia, canal, proveedor_ruc, proveedor_nombre, created_by, sucursal_id)
+         VALUES (?, ?, 'salida_lote', ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).run(solicitud.product_id, loteSalida.id, solicitud.cantidad, updated.stock, solicitud.motivo, loteSalida.codigo_lote, solicitud.canal, solicitud.proveedor_ruc, solicitud.proveedor_nombre, aprobadoPorUserId, solicitud.sucursal_id);
     } else {
       db.prepare(
         `INSERT INTO stock_movements (product_id, tipo, cantidad, stock_resultante, motivo, canal, proveedor_ruc, proveedor_nombre, created_by, sucursal_id)
@@ -287,19 +317,22 @@ function aplicarIngresoAprobado(solicitud, aprobadoPorUserId) {
 }
 
 // GET /api/movements/ingresos-pendientes?estado=&from=&to=&q= -> solicitudes
-// de ingreso de stock de ESTA sede (quien las aprueba actúa por sede, igual
-// que el resto de Inventario). Abierto a cualquiera con acceso a Inventario
-// (no solo a quien aprueba) para que un Vendedor pueda ver el estado de lo
-// que él mismo pidió — aprobar/rechazar sí está restringido, ver abajo.
+// de movimiento (ingreso O salida) de stock de ESTA sede (quien las aprueba
+// actúa por sede, igual que el resto de Inventario). Abierto a cualquiera
+// con acceso a Inventario (no solo a quien aprueba) para que un Vendedor
+// pueda ver el estado de lo que él mismo pidió — aprobar/rechazar sí está
+// restringido, ver abajo.
 router.get('/ingresos-pendientes', (req, res) => {
   const { estado, from, to, q } = req.query;
   let sql = `
     SELECT ip.*, p.nombre AS producto_nombre, p.codigo AS producto_codigo, p.unidad AS producto_unidad,
-           u.full_name AS solicitante_nombre, ua.full_name AS aprobador_nombre
+           u.full_name AS solicitante_nombre, ua.full_name AS aprobador_nombre,
+           l.codigo_lote AS lote_salida_codigo
     FROM ingresos_pendientes ip
     JOIN products p ON p.id = ip.product_id
     LEFT JOIN users u ON u.id = ip.created_by
     LEFT JOIN users ua ON ua.id = ip.aprobado_por
+    LEFT JOIN lotes l ON l.id = ip.lote_id
     WHERE ip.sucursal_id = ?
   `;
   const params = [req.sucursalId];
@@ -324,7 +357,11 @@ router.post('/ingresos-pendientes/:id/aprobar', requireAprobadorIngresos, (req, 
   if (solicitud.estado !== 'pendiente') {
     return res.status(400).json({ error: 'Esta solicitud ya fue aprobada o rechazada.' });
   }
-  aplicarIngresoAprobado(solicitud, req.user.id);
+  try {
+    aplicarMovimientoAprobado(solicitud, req.user.id);
+  } catch (err) {
+    return res.status(409).json({ error: err.message });
+  }
   db.prepare(
     "UPDATE ingresos_pendientes SET estado = 'aprobado', aprobado_por = ?, aprobado_at = datetime('now') WHERE id = ?"
   ).run(req.user.id, req.params.id);
