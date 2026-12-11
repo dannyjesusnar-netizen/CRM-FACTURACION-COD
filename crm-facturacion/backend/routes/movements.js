@@ -3,7 +3,7 @@ const multer = require('multer');
 const db = require('../db');
 const { requireAuth, resolveSucursal } = require('../middleware/auth');
 const { round2, ajustarStockSucursal, getStockSucursal, setStockSucursal, reconstruirSaldosPorSede } = require('../utils/stock');
-const { requirePermiso, requireAccion, requireAccionSupervisor } = require('../utils/permisos');
+const { requirePermiso, requireAccion, requireAccionSupervisor, tieneAccionSupervisor } = require('../utils/permisos');
 const { analizarEtiqueta } = require('../utils/ocrEtiqueta');
 const { analizarGuia } = require('../utils/ocrGuia');
 const { parseGuiaXml, parseGuiaPdf } = require('../utils/guiaParser');
@@ -20,6 +20,10 @@ router.use(resolveSucursal);
 const requireGerenciaOSupervisorCanales = requireAccionSupervisor(
   'canales_movimiento',
   'No tienes permiso para administrar los canales de movimiento.'
+);
+const requireAprobadorIngresos = requireAccionSupervisor(
+  'aprobar_ingresos_stock',
+  'No tienes permiso para aprobar o rechazar solicitudes de ingreso de stock.'
 );
 
 // GET /api/movements/canales — canales activos, para el selector al registrar
@@ -200,6 +204,24 @@ router.post('/', requireAccion('inventario', 'ajustes'), (req, res) => {
     }
   }
 
+  // A pedido: un ingreso (cant > 0) de quien NO tiene el permiso de
+  // supervisor 'aprobar_ingresos_stock' no se aplica de una vez — queda
+  // como solicitud pendiente (ver tabla ingresos_pendientes) hasta que
+  // Gerencia o un Supervisor la apruebe o la rechace (mismo patrón que
+  // Traslados). Una salida/ajuste negativo sigue aplicando directo, sin
+  // importar quién la registre — esto es solo para sumar stock.
+  if (cant > 0 && !tieneAccionSupervisor(req.user, 'aprobar_ingresos_stock')) {
+    const info = db.prepare(
+      `INSERT INTO ingresos_pendientes (product_id, cantidad, motivo, codigo_lote, fecha_vencimiento, canal, proveedor_ruc, proveedor_nombre, sucursal_id, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      product_id, cant, motivo || null, codigoLote || null, (codigoLote ? (fecha_vencimiento || null) : null),
+      canalFinal, proveedorRuc || null, proveedorNombre, req.sucursalId, req.user?.id || null
+    );
+    const solicitud = db.prepare('SELECT * FROM ingresos_pendientes WHERE id = ?').get(info.lastInsertRowid);
+    return res.status(201).json({ ok: true, pendiente: true, solicitud });
+  }
+
   const insertAll = db.transaction(() => {
     db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?').run(cant, product_id);
     const updated = db.prepare('SELECT stock FROM products WHERE id = ?').get(product_id);
@@ -231,6 +253,97 @@ router.post('/', requireAccion('inventario', 'ajustes'), (req, res) => {
 
   const stockFinal = insertAll();
   res.status(201).json({ ok: true, stock: stockFinal });
+});
+
+// Aplica de verdad una solicitud de ingreso pendiente ya aprobada — mismo
+// efecto que las ramas "ingreso" de POST / de arriba (codigoLote ->
+// ingreso_lote, si no -> ajuste normal), pero recién en este momento: nada
+// de esto corrió cuando se creó la solicitud. created_by del movimiento
+// resultante es quien aprueba (quien de verdad ejecuta el ingreso ahora),
+// no quien lo pidió — igual criterio que Traslados al completarse.
+function aplicarIngresoAprobado(solicitud, aprobadoPorUserId) {
+  return db.transaction(() => {
+    db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?').run(solicitud.cantidad, solicitud.product_id);
+    const updated = db.prepare('SELECT stock FROM products WHERE id = ?').get(solicitud.product_id);
+    ajustarStockSucursal(solicitud.product_id, solicitud.sucursal_id, solicitud.cantidad);
+
+    if (solicitud.codigo_lote) {
+      const loteInfo = db.prepare(
+        `INSERT INTO lotes (product_id, codigo_lote, tipo, fecha_vencimiento, cantidad_inicial, cantidad_actual, created_by)
+         VALUES (?, ?, 'lote', ?, ?, ?, ?)`
+      ).run(solicitud.product_id, solicitud.codigo_lote, solicitud.fecha_vencimiento, solicitud.cantidad, solicitud.cantidad, aprobadoPorUserId);
+      db.prepare(
+        `INSERT INTO stock_movements (product_id, lote_id, tipo, cantidad, stock_resultante, motivo, referencia, canal, proveedor_ruc, proveedor_nombre, created_by, sucursal_id)
+         VALUES (?, ?, 'ingreso_lote', ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).run(solicitud.product_id, loteInfo.lastInsertRowid, solicitud.cantidad, updated.stock, solicitud.motivo, solicitud.codigo_lote, solicitud.canal, solicitud.proveedor_ruc, solicitud.proveedor_nombre, aprobadoPorUserId, solicitud.sucursal_id);
+    } else {
+      db.prepare(
+        `INSERT INTO stock_movements (product_id, tipo, cantidad, stock_resultante, motivo, canal, proveedor_ruc, proveedor_nombre, created_by, sucursal_id)
+         VALUES (?, 'ajuste', ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).run(solicitud.product_id, solicitud.cantidad, updated.stock, solicitud.motivo, solicitud.canal, solicitud.proveedor_ruc, solicitud.proveedor_nombre, aprobadoPorUserId, solicitud.sucursal_id);
+    }
+    return updated.stock;
+  })();
+}
+
+// GET /api/movements/ingresos-pendientes?estado=&from=&to=&q= -> solicitudes
+// de ingreso de stock de ESTA sede (quien las aprueba actúa por sede, igual
+// que el resto de Inventario). Abierto a cualquiera con acceso a Inventario
+// (no solo a quien aprueba) para que un Vendedor pueda ver el estado de lo
+// que él mismo pidió — aprobar/rechazar sí está restringido, ver abajo.
+router.get('/ingresos-pendientes', (req, res) => {
+  const { estado, from, to, q } = req.query;
+  let sql = `
+    SELECT ip.*, p.nombre AS producto_nombre, p.codigo AS producto_codigo, p.unidad AS producto_unidad,
+           u.full_name AS solicitante_nombre, ua.full_name AS aprobador_nombre
+    FROM ingresos_pendientes ip
+    JOIN products p ON p.id = ip.product_id
+    LEFT JOIN users u ON u.id = ip.created_by
+    LEFT JOIN users ua ON ua.id = ip.aprobado_por
+    WHERE ip.sucursal_id = ?
+  `;
+  const params = [req.sucursalId];
+  if (estado) { sql += ' AND ip.estado = ?'; params.push(estado); }
+  // created_at está en UTC; se resta 5h para comparar contra el "hoy" de
+  // Perú, mismo criterio que el resto de filtros de fecha de este archivo.
+  if (from) { sql += " AND date(ip.created_at, '-5 hours') >= date(?)"; params.push(from); }
+  if (to) { sql += " AND date(ip.created_at, '-5 hours') <= date(?)"; params.push(to); }
+  if (q) {
+    sql += ' AND (p.nombre LIKE ? OR p.codigo LIKE ?)';
+    params.push(`%${q}%`, `%${q}%`);
+  }
+  sql += ' ORDER BY ip.id DESC';
+  res.json(db.prepare(sql).all(...params));
+});
+
+// POST /api/movements/ingresos-pendientes/:id/aprobar — Gerencia o
+// Supervisor únicamente. Recién acá se mueve el stock de verdad.
+router.post('/ingresos-pendientes/:id/aprobar', requireAprobadorIngresos, (req, res) => {
+  const solicitud = db.prepare('SELECT * FROM ingresos_pendientes WHERE id = ? AND sucursal_id = ?').get(req.params.id, req.sucursalId);
+  if (!solicitud) return res.status(404).json({ error: 'Solicitud no encontrada.' });
+  if (solicitud.estado !== 'pendiente') {
+    return res.status(400).json({ error: 'Esta solicitud ya fue aprobada o rechazada.' });
+  }
+  aplicarIngresoAprobado(solicitud, req.user.id);
+  db.prepare(
+    "UPDATE ingresos_pendientes SET estado = 'aprobado', aprobado_por = ?, aprobado_at = datetime('now') WHERE id = ?"
+  ).run(req.user.id, req.params.id);
+  res.json(db.prepare('SELECT * FROM ingresos_pendientes WHERE id = ?').get(req.params.id));
+});
+
+// POST /api/movements/ingresos-pendientes/:id/rechazar { motivo? } —
+// Gerencia o Supervisor únicamente. No mueve stock (nunca llegó a moverse).
+router.post('/ingresos-pendientes/:id/rechazar', requireAprobadorIngresos, (req, res) => {
+  const solicitud = db.prepare('SELECT * FROM ingresos_pendientes WHERE id = ? AND sucursal_id = ?').get(req.params.id, req.sucursalId);
+  if (!solicitud) return res.status(404).json({ error: 'Solicitud no encontrada.' });
+  if (solicitud.estado !== 'pendiente') {
+    return res.status(400).json({ error: 'Esta solicitud ya fue aprobada o rechazada.' });
+  }
+  const { motivo } = req.body || {};
+  db.prepare(
+    "UPDATE ingresos_pendientes SET estado = 'rechazado', aprobado_por = ?, aprobado_at = datetime('now'), motivo_rechazo = ? WHERE id = ?"
+  ).run(req.user.id, (motivo || '').toString().trim() || null, req.params.id);
+  res.json(db.prepare('SELECT * FROM ingresos_pendientes WHERE id = ?').get(req.params.id));
 });
 
 // POST /api/movements/conteo  { product_id, cantidad_contada, motivo }  -- Inventario Físico

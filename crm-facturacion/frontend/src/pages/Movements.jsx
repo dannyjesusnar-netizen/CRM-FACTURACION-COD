@@ -300,6 +300,7 @@ export default function Movements() {
           <button className="ventas-action-btn" onClick={() => navigate('/movimientos/fotos')}>Cargar Stock por Fotos</button>
           <button className="ventas-action-btn" onClick={() => navigate('/movimientos/guia-foto')}>Cargar Guía</button>
           <button className="ventas-action-btn" onClick={() => navigate('/traslados')}>Traslados</button>
+          <button className="ventas-action-btn" onClick={() => navigate('/movimientos/solicitudes')}>Solicitudes de Ingreso</button>
         </div>
         <div className="filter-field">
           <label>Mostrar por</label>

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Trash2 } from 'lucide-react';
 import api from '../api';
 import { useToast } from '../context/ToastContext';
+import { useAuth } from '../context/AuthContext';
 import ProductSearchBar from '../components/ProductSearchBar';
 
 function nuevaFilaId() {
@@ -12,6 +13,7 @@ function nuevaFilaId() {
 export default function RegistrarMovimiento() {
   const navigate = useNavigate();
   const toast = useToast();
+  const { user } = useAuth();
   const [products, setProducts] = useState([]);
   const [canales, setCanales] = useState([]);
 
@@ -130,11 +132,16 @@ export default function RegistrarMovimiento() {
   async function handleRegistrarTodo() {
     if (filas.length === 0) { toast.error('Agrega al menos una fila antes de registrar.'); return; }
     setEnviando(true);
-    let creados = 0;
+    const aplicadas = [];
+    // Un ingreso (cantidad > 0) de quien no tiene permiso para aprobar
+    // ingresos de stock no se aplica de una vez — queda pendiente (ver
+    // routes/movements.js). Esas filas no tienen nada que mostrar en la
+    // constancia todavía (el stock no cambió), así que se cuentan aparte.
+    let pendientes = 0;
     const errores = [];
     for (const f of filas) {
       try {
-        await api.post('/movements', {
+        const res = await api.post('/movements', {
           product_id: f.product_id,
           cantidad: f.cantidad,
           motivo: f.motivo,
@@ -145,26 +152,34 @@ export default function RegistrarMovimiento() {
           proveedor_ruc: f.proveedor_ruc || undefined,
           proveedor_nombre: f.proveedor_nombre || undefined,
         });
-        creados += 1;
+        if (res.data.pendiente) pendientes += 1;
+        else aplicadas.push(f);
       } catch (err) {
         errores.push(`${f.codigo} — ${err.response?.data?.error || 'error desconocido'}`);
       }
     }
     setEnviando(false);
-    if (creados > 0) toast.success(`${creados} movimiento(s) registrado(s).`);
+    if (aplicadas.length > 0) toast.success(`${aplicadas.length} movimiento(s) registrado(s).`);
+    if (pendientes > 0) {
+      toast.success(
+        `${pendientes} ingreso(s) enviado(s) para aprobación del supervisor — el stock se suma recién cuando lo aprueben (ver "Solicitudes de ingreso" en Movimientos).`
+      );
+    }
     if (errores.length > 0) {
       toast.error(`${errores.length} fila(s) no se pudieron registrar.`);
       setFilas((prev) => prev.filter((f) => errores.some((e) => e.startsWith(f.codigo))));
       return;
     }
-    // Se navega a la constancia con una copia de las filas recién
-    // registradas (ya no viven en el servidor como un solo "comprobante",
-    // así que se arma acá mismo, con los mismos datos que se acaban de
-    // mandar) — igual que Mi Cierre de Caja, pensada para capturarla o
-    // imprimirla antes de seguir.
-    const filasRegistradas = filas;
     setFilas([]);
-    navigate('/movimientos/constancia', { state: { filas: filasRegistradas } });
+    // Se navega a la constancia con una copia de las filas que sí se
+    // aplicaron ya (ya no viven en el servidor como un solo "comprobante",
+    // así que se arma acá mismo, con los mismos datos que se acaban de
+    // mandar) — igual que Mi Cierre de Caja. Las que quedaron pendientes no
+    // tienen nada que imprimir todavía, así que si fue lo único que se
+    // registró, no hace falta ir a ninguna constancia.
+    if (aplicadas.length > 0) {
+      navigate('/movimientos/constancia', { state: { filas: aplicadas } });
+    }
   }
 
   return (
@@ -178,6 +193,11 @@ export default function RegistrarMovimiento() {
       <p style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: -8 }}>
         Elige un producto ya existente y solo ajusta la cantidad — positiva para un ingreso, negativa para una
         salida. Agrega tantas filas como necesites y al final regístralas todas juntas.
+        {!user?.puede_aprobar_ingresos_stock && (
+          <> Un ingreso (cantidad positiva) que registres acá queda pendiente de aprobación de Gerencia o un
+          Supervisor — el stock se suma recién cuando lo aprueben; una salida (cantidad negativa) se aplica de
+          una vez, como siempre.</>
+        )}
       </p>
 
       <div className="panel">

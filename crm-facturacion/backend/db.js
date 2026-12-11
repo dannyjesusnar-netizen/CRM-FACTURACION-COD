@@ -1094,6 +1094,38 @@ CREATE TABLE IF NOT EXISTS movimiento_canales (
     const insertCanal = db.prepare('INSERT INTO movimiento_canales (nombre) VALUES (?)');
     ['Compras', 'Canje', 'Premio', 'Regalo'].forEach((nombre) => insertCanal.run(nombre));
   }
+
+  // Solicitud de ingreso de stock (Registrar Movimiento con cantidad
+  // positiva) hecha por alguien SIN el permiso de supervisor
+  // 'aprobar_ingresos_stock' (ver utils/permisos.js) — a pedido: un Vendedor
+  // puede seguir registrando ingresos, pero no se aplican de una vez, quedan
+  // pendientes hasta que Gerencia o un Supervisor los apruebe (mismo patrón
+  // que `traslados`). Guarda todo lo necesario para aplicar el ingreso real
+  // recién al aprobar (ver routes/movements.js: POST /ingresos-pendientes/
+  // :id/aprobar) — no toca products.stock/sucursal_stock/stock_movements
+  // hasta ese momento. Quien ya tiene el permiso (Gerencia/Supervisor) sigue
+  // sin pasar por acá, su ingreso se aplica directo como siempre.
+  db.exec(`
+CREATE TABLE IF NOT EXISTS ingresos_pendientes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER NOT NULL REFERENCES products(id),
+  cantidad REAL NOT NULL,
+  motivo TEXT,
+  codigo_lote TEXT,
+  fecha_vencimiento TEXT,
+  canal TEXT,
+  proveedor_ruc TEXT,
+  proveedor_nombre TEXT,
+  sucursal_id INTEGER NOT NULL REFERENCES sucursales(id),
+  estado TEXT NOT NULL DEFAULT 'pendiente',       -- pendiente | aprobado | rechazado
+  created_by INTEGER REFERENCES users(id),
+  created_at TEXT DEFAULT (datetime('now')),
+  aprobado_por INTEGER REFERENCES users(id),
+  aprobado_at TEXT,
+  motivo_rechazo TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_ingresos_pendientes_sucursal_estado ON ingresos_pendientes(sucursal_id, estado);
+`);
   const cajaMovimientoColumns = db.prepare("PRAGMA table_info(caja_movimientos)").all().map((c) => c.name);
   if (!cajaMovimientoColumns.includes('sucursal_id')) {
     db.exec('ALTER TABLE caja_movimientos ADD COLUMN sucursal_id INTEGER REFERENCES sucursales(id)');
