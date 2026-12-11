@@ -6,7 +6,7 @@
 const express = require('express');
 const db = require('../db');
 const { requireAuth, resolveSucursal } = require('../middleware/auth');
-const { puedeVerTableroVentas } = require('../utils/permisos');
+const { puedeVerTableroVentas, tieneAccionSupervisor } = require('../utils/permisos');
 const { coincideProducto } = require('../utils/textMatch');
 
 const router = express.Router();
@@ -64,18 +64,22 @@ router.get('/resumen', (req, res) => {
        AND date(fecha_emision) < date('now', '-1 day')`
   ).get(sucursalId).n;
 
-  const stockBajo = db.prepare(
+  // Quien no puede aprobar ingresos de stock (asesores/vendedores) tampoco
+  // debe enterarse de cuánto stock hay por este medio — ni el aviso de
+  // stock bajo ni la consulta libre más abajo (ver /stock).
+  const mostrarStock = tieneAccionSupervisor(req.user, 'aprobar_ingresos_stock');
+  const stockBajo = mostrarStock ? db.prepare(
     `SELECT p.nombre, p.codigo, COALESCE(ss.stock, 0) AS stock, p.stock_minimo
      FROM products p LEFT JOIN sucursal_stock ss ON ss.product_id = p.id AND ss.sucursal_id = ?
      WHERE p.activo = 1 AND p.tipo = 'producto' AND p.stock_minimo > 0
        AND COALESCE(ss.stock, 0) <= p.stock_minimo
      ORDER BY (COALESCE(ss.stock, 0) * 1.0 / p.stock_minimo) ASC
      LIMIT 5`
-  ).all(sucursalId);
-  const totalStockBajo = db.prepare(
+  ).all(sucursalId) : [];
+  const totalStockBajo = mostrarStock ? db.prepare(
     `SELECT COUNT(*) AS n FROM products p LEFT JOIN sucursal_stock ss ON ss.product_id = p.id AND ss.sucursal_id = ?
      WHERE p.activo = 1 AND p.tipo = 'producto' AND p.stock_minimo > 0 AND COALESCE(ss.stock, 0) <= p.stock_minimo`
-  ).get(sucursalId).n;
+  ).get(sucursalId).n : 0;
 
   const comprasSugeridas = puedeVerTableroVentas(req.user) ? comprasSugeridasOdin(sucursalId) : [];
 
@@ -96,6 +100,12 @@ router.get('/resumen', (req, res) => {
 // el vendedor le pregunta a ODIN con sus propias palabras, no con el
 // nombre exacto del catálogo (ver utils/textMatch.js).
 router.get('/stock', (req, res) => {
+  // Antes cualquier vendedor podía preguntarle a ODIN el stock de un
+  // producto y se lo decía — ahora solo quien puede aprobar ingresos de
+  // stock (Gerencia/Supervisor habilitado) puede consultarlo por este medio.
+  if (!tieneAccionSupervisor(req.user, 'aprobar_ingresos_stock')) {
+    return res.status(403).json({ error: 'No tienes permiso para consultar el stock.' });
+  }
   const q = String(req.query.q || '').trim();
   if (!q) return res.json([]);
   const rows = db.prepare(

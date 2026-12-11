@@ -3,9 +3,11 @@ import { X, Send } from 'lucide-react';
 import OdinAvatar from './OdinAvatar';
 import api from '../api';
 import { useToast } from '../context/ToastContext';
+import { useAuth } from '../context/AuthContext';
 import { buscarRespuestaFaq, detectarConsultaStock } from '../odinFaq';
 
 const SALUDO = 'Hola, soy ODIN. ¿En qué puedo ayudarte? Puedo responder preguntas frecuentes, decirte el stock de un producto, o mandar tu mensaje a soporte.';
+const SALUDO_SIN_STOCK = 'Hola, soy ODIN. ¿En qué puedo ayudarte? Puedo responder preguntas frecuentes o mandar tu mensaje a soporte.';
 
 // Construye los mensajes de "resumen del día" a partir de /api/odin/resumen
 // (comprobantes con problema, boletas pendientes hace más de un día, stock
@@ -51,10 +53,13 @@ function armarResumen(data) {
 //      (ver backend/routes/mensajesSoporte.js).
 export default function OdinWidget() {
   const toast = useToast();
+  const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [texto, setTexto] = useState('');
   const [enviando, setEnviando] = useState(false);
-  const [mensajes, setMensajes] = useState([{ rol: 'bot', texto: SALUDO }]);
+  const [mensajes, setMensajes] = useState([
+    { rol: 'bot', texto: user?.puede_aprobar_ingresos_stock ? SALUDO : SALUDO_SIN_STOCK },
+  ]);
   const [resumenCargado, setResumenCargado] = useState(false);
   const [resumenData, setResumenData] = useState(null);
   const [burbujaVisible, setBurbujaVisible] = useState(false);
@@ -114,7 +119,11 @@ export default function OdinWidget() {
       }
       const detalle = res.data.map((p) => `${p.nombre}: ${p.stock} unidades`).join('\n');
       agregarMensaje('bot', `Stock en tu sede:\n${detalle}`);
-    } catch {
+    } catch (err) {
+      if (err.response?.status === 403) {
+        agregarMensaje('bot', 'No tengo permiso para decirte el stock — consúltalo con tu supervisor.');
+        return;
+      }
       agregarMensaje('bot', 'No pude consultar el stock justo ahora, intenta de nuevo en un momento.');
     }
   }

@@ -65,6 +65,11 @@ export default function RegistrarMovimiento() {
   const esSalida = Number(cantidad) < 0;
   const productosDisponibles = products.filter((p) => p.tipo === 'producto');
   const productoSeleccionado = productosDisponibles.find((p) => String(p.id) === String(productId));
+  // A pedido: un Asesor (sin permiso para aprobar ingresos de stock, ver
+  // user.puede_aprobar_ingresos_stock) no ve el stock actual del producto ni
+  // el disponible por lote al cargar un movimiento — solo registra, no
+  // necesita saber cuánto hay. Gerencia/Supervisor sí lo siguen viendo.
+  const mostrarStock = !!user?.puede_aprobar_ingresos_stock;
 
   // Al registrar una salida, se puede elegir de qué lote/serie específico
   // sale la mercadería (para trazabilidad) — se listan solo los lotes de
@@ -206,12 +211,14 @@ export default function RegistrarMovimiento() {
         {productoSeleccionado ? (
           <p className="caja-row-auto">
             <strong>{productoSeleccionado.codigo} — {productoSeleccionado.nombre}</strong>
-            {' '}(stock actual: {productoSeleccionado.stock} {productoSeleccionado.unidad}){' '}
+            {mostrarStock && <> (stock actual: {productoSeleccionado.stock} {productoSeleccionado.unidad})</>}
+            {' '}
             <button type="button" className="btn-link" onClick={() => setProductId('')}>Cambiar</button>
           </p>
         ) : (
           <ProductSearchBar
             placeholder="Buscar producto por nombre, código o código de barras..."
+            mostrarStock={mostrarStock}
             onSelect={(p) => {
               if (p.tipo !== 'producto') { toast.error('Los servicios no tienen stock — selecciona un producto.'); return; }
               setProductId(p.id);
@@ -267,7 +274,7 @@ export default function RegistrarMovimiento() {
               <option value="">Sin lote específico (descuenta del stock general)</option>
               {lotesProducto.map((l) => (
                 <option key={l.id} value={l.id}>
-                  {l.codigo_lote} — disponible: {l.cantidad_actual}{l.fecha_vencimiento ? ` (vence ${l.fecha_vencimiento})` : ''}
+                  {l.codigo_lote}{mostrarStock ? ` — disponible: ${l.cantidad_actual}` : ''}{l.fecha_vencimiento ? ` (vence ${l.fecha_vencimiento})` : ''}
                 </option>
               ))}
             </select>

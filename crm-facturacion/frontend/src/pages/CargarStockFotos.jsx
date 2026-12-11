@@ -142,7 +142,7 @@ export default function CargarStockFotos() {
         <select value={productId} onChange={(e) => setProductId(e.target.value)}>
           <option value="">Selecciona un producto...</option>
           {productosDisponibles.map((p) => (
-            <option key={p.id} value={p.id}>{p.codigo} — {p.nombre} (stock actual: {p.stock})</option>
+            <option key={p.id} value={p.id}>{p.codigo} — {p.nombre}{p.stock !== undefined ? ` (stock actual: ${p.stock})` : ''}</option>
           ))}
         </select>
 
