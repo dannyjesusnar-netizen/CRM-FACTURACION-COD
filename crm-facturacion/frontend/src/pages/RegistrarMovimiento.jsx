@@ -297,7 +297,9 @@ export default function RegistrarMovimiento() {
         <div className="report-toolbar">
           <h3 style={{ margin: 0 }}>Movimientos por registrar ({filas.length})</h3>
           <button type="button" className="btn-primary" style={{ width: 'auto' }} onClick={handleRegistrarTodo} disabled={enviando || filas.length === 0}>
-            {enviando ? 'Registrando...' : 'Registrar todo'}
+            {enviando
+              ? (mostrarStock ? 'Registrando...' : 'Enviando...')
+              : (mostrarStock ? 'Registrar todo' : 'Enviar solicitud')}
           </button>
         </div>
         <div className="table-scroll">
