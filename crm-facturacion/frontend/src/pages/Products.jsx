@@ -388,7 +388,7 @@ export default function Products() {
 
   return (
     <div>
-      <h1 className="page-title">{mostrarStock ? 'Inventario' : 'Solicitud de registro de inventario'}</h1>
+      <h1 className="page-title">{mostrarStock ? 'Inventario' : 'Solicitud'}</h1>
 
       <div className="ventas-actions">
         <button className="ventas-action-btn">Productos</button>

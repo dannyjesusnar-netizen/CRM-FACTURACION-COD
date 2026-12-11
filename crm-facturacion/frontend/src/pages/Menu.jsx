@@ -46,7 +46,7 @@ export default function Menu() {
   const modulosVisibles = ACTIVE_MODULES
     .filter((m) => user?.permisos?.[m.modulo] !== false)
     .map((m) => (m.modulo === 'inventario' && esInventarioAsesor
-      ? { ...m, label: 'Solicitud de registro de inventario', desc: 'Productos y movimientos' }
+      ? { ...m, label: 'Solicitud', desc: 'Productos y movimientos' }
       : m));
   const nombreCompleto = user?.full_name?.trim();
 

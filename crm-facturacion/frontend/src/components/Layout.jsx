@@ -188,7 +188,7 @@ export default function Layout() {
             // (ahí ve Productos y Movimientos igual que hoy, según sus permisos),
             // pero con una etiqueta que refleja lo que realmente puede hacer.
             const esInventarioAsesor = item.modulo === 'inventario' && !user?.puede_aprobar_ingresos_stock;
-            const label = esInventarioAsesor ? 'Solicitud de registro de inventario' : item.label;
+            const label = esInventarioAsesor ? 'Solicitud' : item.label;
             return (
               <div
                 key={item.label}
