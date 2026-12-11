@@ -182,19 +182,20 @@ export default function Layout() {
       <div className="app-body">
         <nav className="sidenav">
           {SUBNAV_ITEMS.filter((item) => !item.modulo || user?.permisos?.[item.modulo] !== false).map((item) => {
-            const isActive = item.to && location.pathname === item.to;
             // Un Asesor (sin permiso de aprobar ingresos de stock) no "administra"
-            // Inventario, solo pide que se registre — mismo botón y mismo destino
-            // (ahí ve Productos y Movimientos igual que hoy, según sus permisos),
-            // pero con una etiqueta que refleja lo que realmente puede hacer.
+            // Inventario, solo pide que se registre — en vez de la pantalla con
+            // Productos/Promociones/Movimientos/etc., va directo a Registrar
+            // Movimiento (lo único que necesita), con una etiqueta más simple.
             const esInventarioAsesor = item.modulo === 'inventario' && !user?.puede_aprobar_ingresos_stock;
             const label = esInventarioAsesor ? 'Solicitud' : item.label;
+            const to = esInventarioAsesor ? '/movimientos/registrar' : item.to;
+            const isActive = to && location.pathname === to;
             return (
               <div
                 key={item.label}
                 className={'sidenav-item' + (isActive ? ' active' : '') + (!item.active ? ' disabled' : '')}
                 title={item.active ? label : `${label} (próximamente)`}
-                onClick={() => handleSubnavClick(item)}
+                onClick={() => handleSubnavClick({ ...item, to })}
               >
                 <item.Icon size={17} className="sidenav-icon" />
                 <span>{label}</span>

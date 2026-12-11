@@ -41,12 +41,12 @@ export default function Menu() {
 
   // Mismo criterio que el menú lateral (Layout.jsx): un Asesor sin permiso
   // de aprobar ingresos de stock no "administra" Inventario, solo pide que
-  // se registre.
+  // se registre — va directo a Registrar Movimiento, sin pantallas de más.
   const esInventarioAsesor = !user?.puede_aprobar_ingresos_stock;
   const modulosVisibles = ACTIVE_MODULES
     .filter((m) => user?.permisos?.[m.modulo] !== false)
     .map((m) => (m.modulo === 'inventario' && esInventarioAsesor
-      ? { ...m, label: 'Solicitud', desc: 'Productos y movimientos' }
+      ? { ...m, to: '/movimientos/registrar', label: 'Solicitud', desc: 'Registrar un movimiento de stock' }
       : m));
   const nombreCompleto = user?.full_name?.trim();
 
