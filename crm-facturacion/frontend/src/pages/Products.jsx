@@ -72,6 +72,13 @@ export default function Products() {
   const toast = useToast();
   const navigate = useNavigate();
   const { user, empresa } = useAuth();
+  // Qué botones de Inventario mostrar (ver routes/auth.js:
+  // inventario_acciones) — si no vino (sesión vieja cacheada antes de este
+  // cambio, antes de refrescarse), se asume todo permitido por compatibilidad,
+  // igual que el backend antes de pedir la acción puntual.
+  const accionesInventario = user?.inventario_acciones || {
+    productos: true, lotes: true, tipos_inventario: true, ajustes: true, conteo: true, importacion: true, traslados: true,
+  };
   const esRestaurante = empresa?.tipo_negocio === 'restaurante';
   const [products, setProducts] = useState([]);
   const [categorias, setCategorias] = useState([]);
@@ -377,10 +384,18 @@ export default function Products() {
 
       <div className="ventas-actions">
         <button className="ventas-action-btn">Productos</button>
-        <button className="ventas-action-btn" onClick={() => navigate('/promociones')}>Promociones</button>
-        <button className="ventas-action-btn" onClick={() => navigate('/movimientos')}>Movimientos</button>
-        <button className="ventas-action-btn" onClick={() => navigate('/lotes')}>Lotes y Series</button>
-        <button className="ventas-action-btn" onClick={() => navigate('/traslados')}>Traslados</button>
+        {accionesInventario.productos && (
+          <button className="ventas-action-btn" onClick={() => navigate('/promociones')}>Promociones</button>
+        )}
+        {(accionesInventario.ajustes || accionesInventario.conteo || accionesInventario.importacion || accionesInventario.traslados) && (
+          <button className="ventas-action-btn" onClick={() => navigate('/movimientos')}>Movimientos</button>
+        )}
+        {accionesInventario.lotes && (
+          <button className="ventas-action-btn" onClick={() => navigate('/lotes')}>Lotes y Series</button>
+        )}
+        {accionesInventario.traslados && (
+          <button className="ventas-action-btn" onClick={() => navigate('/traslados')}>Traslados</button>
+        )}
       </div>
 
       <form className="filter-panel" onSubmit={handleSearch}>
@@ -426,14 +441,16 @@ export default function Products() {
         </div>
       </form>
 
-      <div className="page-header">
-        <span />
-        <div style={{ display: 'flex', gap: 10 }}>
-          <button className="btn-secondary" style={{ width: 'auto' }} onClick={aplicarStockMinimoMasivo}>Stock mínimo masivo</button>
-          <button className="btn-secondary" style={{ width: 'auto' }} onClick={openCargaMasiva}>Carga masiva</button>
-          <button className="btn-primary" style={{ width: 'auto' }} onClick={openNew}>+ Nuevo producto</button>
+      {accionesInventario.productos && (
+        <div className="page-header">
+          <span />
+          <div style={{ display: 'flex', gap: 10 }}>
+            <button className="btn-secondary" style={{ width: 'auto' }} onClick={aplicarStockMinimoMasivo}>Stock mínimo masivo</button>
+            <button className="btn-secondary" style={{ width: 'auto' }} onClick={openCargaMasiva}>Carga masiva</button>
+            <button className="btn-primary" style={{ width: 'auto' }} onClick={openNew}>+ Nuevo producto</button>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="panel">
         <div className="table-scroll">
@@ -480,8 +497,14 @@ export default function Products() {
                     <td style={{ textAlign: 'right' }}>{stockMostrado ?? '—'}</td>
                     <td style={{ textAlign: 'right' }}>S/ {Number(p.precio_unitario).toFixed(2)}</td>
                     <td className="row-actions">
-                      <button className="btn-link" onClick={() => openEdit(p)}>Editar</button>
-                      <button className="btn-link danger" onClick={() => handleDelete(p.id)}>Desactivar</button>
+                      {accionesInventario.productos ? (
+                        <>
+                          <button className="btn-link" onClick={() => openEdit(p)}>Editar</button>
+                          <button className="btn-link danger" onClick={() => handleDelete(p.id)}>Desactivar</button>
+                        </>
+                      ) : (
+                        <span className="icon-link muted">—</span>
+                      )}
                     </td>
                   </tr>
                 );

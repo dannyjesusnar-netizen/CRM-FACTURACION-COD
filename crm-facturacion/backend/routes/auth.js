@@ -107,6 +107,15 @@ function construirUsuarioCliente(user) {
     // usuario", "Respaldos" y "Zona de peligro" no están acá — quedan
     // siempre reservadas a Gerencia, nunca delegables.
     configuracion_acciones: accionesDeModulo(user, 'configuracion'),
+    // Qué botones/secciones de Inventario le corresponde VER a este rol (ver
+    // Configuración → Roles → módulo "Inventario") — a pedido: antes
+    // Products.jsx/Movements.jsx mostraban todas las opciones a cualquiera
+    // con el módulo "Inventario" habilitado, sin importar qué acciones
+    // puntuales tuviera prendidas (el backend ya las bloqueaba al usarlas,
+    // pero el botón seguía ahí, confuso para un rol más acotado como
+    // Vendedor). { productos, lotes, tipos_inventario, ajustes, conteo,
+    // importacion, traslados }.
+    inventario_acciones: accionesDeModulo(user, 'inventario'),
   };
 }
 

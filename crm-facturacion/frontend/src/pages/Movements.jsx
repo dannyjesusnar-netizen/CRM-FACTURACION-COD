@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import api from '../api';
 import { hoyPeru } from '../utils/fechas';
 import { useToast } from '../context/ToastContext';
+import { useAuth } from '../context/AuthContext';
 import { leerArchivoComoTextoCsv, descargarComoExcel, exportarTabla, parsearLineaCsv } from '../utils/excelImport';
 import ExportButton from '../components/ExportButton';
 
@@ -63,6 +64,17 @@ function todayStr() {
 export default function Movements() {
   const toast = useToast();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  // Qué botones mostrar acá (ver routes/auth.js: inventario_acciones) — sin
+  // esto, antes se le mostraba a cualquiera con el módulo Inventario
+  // habilitado TODO el abanico (Conteo, Importación, Traslados, etc.), sin
+  // importar qué acción puntual tuviera prendida su rol (el backend ya la
+  // bloqueaba al usarla, pero el botón seguía ahí, confuso para un rol
+  // acotado como Vendedor). Fallback todo-permitido si no vino (sesión vieja
+  // cacheada antes de este cambio).
+  const accionesInventario = user?.inventario_acciones || {
+    productos: true, lotes: true, tipos_inventario: true, ajustes: true, conteo: true, importacion: true, traslados: true,
+  };
   const [movements, setMovements] = useState([]);
   const [resumenProductos, setResumenProductos] = useState([]);
   const [verResumenPorProducto, setVerResumenPorProducto] = useState(false);
@@ -293,14 +305,30 @@ export default function Movements() {
 
       <div className="actions-with-select-row">
         <div className="actions-buttons">
-          <button className="ventas-action-btn" onClick={() => navigate('/movimientos/registrar')}>Registrar Movimiento</button>
-          <button className="ventas-action-btn" onClick={openConteo}>Inventario Físico</button>
-          <button className="ventas-action-btn" onClick={openImportar}>Importar Stock Real</button>
-          <button className="ventas-action-btn" onClick={openImportarLotes}>Cargar Stock + Lotes (CSV)</button>
-          <button className="ventas-action-btn" onClick={() => navigate('/movimientos/fotos')}>Cargar Stock por Fotos</button>
-          <button className="ventas-action-btn" onClick={() => navigate('/movimientos/guia-foto')}>Cargar Guía</button>
-          <button className="ventas-action-btn" onClick={() => navigate('/traslados')}>Traslados</button>
-          <button className="ventas-action-btn" onClick={() => navigate('/movimientos/solicitudes')}>Solicitudes de Ingreso</button>
+          {accionesInventario.ajustes && (
+            <button className="ventas-action-btn" onClick={() => navigate('/movimientos/registrar')}>Registrar Movimiento</button>
+          )}
+          {accionesInventario.conteo && (
+            <button className="ventas-action-btn" onClick={openConteo}>Inventario Físico</button>
+          )}
+          {accionesInventario.importacion && (
+            <button className="ventas-action-btn" onClick={openImportar}>Importar Stock Real</button>
+          )}
+          {accionesInventario.ajustes && (
+            <button className="ventas-action-btn" onClick={openImportarLotes}>Cargar Stock + Lotes (CSV)</button>
+          )}
+          {accionesInventario.ajustes && (
+            <button className="ventas-action-btn" onClick={() => navigate('/movimientos/fotos')}>Cargar Stock por Fotos</button>
+          )}
+          {accionesInventario.ajustes && (
+            <button className="ventas-action-btn" onClick={() => navigate('/movimientos/guia-foto')}>Cargar Guía</button>
+          )}
+          {accionesInventario.traslados && (
+            <button className="ventas-action-btn" onClick={() => navigate('/traslados')}>Traslados</button>
+          )}
+          {accionesInventario.ajustes && (
+            <button className="ventas-action-btn" onClick={() => navigate('/movimientos/solicitudes')}>Solicitudes de Ingreso</button>
+          )}
         </div>
         <div className="filter-field">
           <label>Mostrar por</label>
