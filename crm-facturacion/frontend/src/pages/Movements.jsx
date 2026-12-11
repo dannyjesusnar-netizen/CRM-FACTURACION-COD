@@ -330,7 +330,7 @@ export default function Movements() {
             <button className="ventas-action-btn" onClick={() => navigate('/traslados')}>Traslados</button>
           )}
           {accionesInventario.ajustes && (
-            <button className="ventas-action-btn" onClick={() => navigate('/movimientos/solicitudes')}>Solicitudes de Ingreso</button>
+            <button className="ventas-action-btn" onClick={() => navigate('/movimientos/solicitudes')}>Solicitudes de Movimiento</button>
           )}
         </div>
         <div className="filter-field">

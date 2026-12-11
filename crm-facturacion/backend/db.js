@@ -1095,16 +1095,19 @@ CREATE TABLE IF NOT EXISTS movimiento_canales (
     ['Compras', 'Canje', 'Premio', 'Regalo'].forEach((nombre) => insertCanal.run(nombre));
   }
 
-  // Solicitud de ingreso de stock (Registrar Movimiento con cantidad
-  // positiva) hecha por alguien SIN el permiso de supervisor
-  // 'aprobar_ingresos_stock' (ver utils/permisos.js) — a pedido: un Vendedor
-  // puede seguir registrando ingresos, pero no se aplican de una vez, quedan
-  // pendientes hasta que Gerencia o un Supervisor los apruebe (mismo patrón
-  // que `traslados`). Guarda todo lo necesario para aplicar el ingreso real
-  // recién al aprobar (ver routes/movements.js: POST /ingresos-pendientes/
-  // :id/aprobar) — no toca products.stock/sucursal_stock/stock_movements
-  // hasta ese momento. Quien ya tiene el permiso (Gerencia/Supervisor) sigue
-  // sin pasar por acá, su ingreso se aplica directo como siempre.
+  // Solicitud de movimiento de stock (Registrar Movimiento, ingreso O salida)
+  // hecha por alguien SIN el permiso de supervisor 'aprobar_ingresos_stock'
+  // (ver utils/permisos.js) — a pedido: un Vendedor puede seguir registrando
+  // movimientos, pero no se aplican de una vez, quedan pendientes hasta que
+  // Gerencia o un Supervisor los apruebe (mismo patrón que `traslados`).
+  // Guarda todo lo necesario para aplicar el movimiento real recién al
+  // aprobar (ver routes/movements.js: POST /ingresos-pendientes/:id/aprobar)
+  // — no toca products.stock/sucursal_stock/stock_movements hasta ese
+  // momento. Quien ya tiene el permiso (Gerencia/Supervisor) sigue sin pasar
+  // por acá, su movimiento se aplica directo como siempre. El nombre de la
+  // tabla quedó de cuando solo cubría ingresos; ahora también guarda
+  // solicitudes de salida (cantidad negativa), con lote_id si el Vendedor
+  // eligió un lote/serie puntual para descontar.
   db.exec(`
 CREATE TABLE IF NOT EXISTS ingresos_pendientes (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1126,6 +1129,10 @@ CREATE TABLE IF NOT EXISTS ingresos_pendientes (
 );
 CREATE INDEX IF NOT EXISTS idx_ingresos_pendientes_sucursal_estado ON ingresos_pendientes(sucursal_id, estado);
 `);
+  const ingresosPendientesColumns = db.prepare("PRAGMA table_info(ingresos_pendientes)").all().map((c) => c.name);
+  if (!ingresosPendientesColumns.includes('lote_id')) {
+    db.exec('ALTER TABLE ingresos_pendientes ADD COLUMN lote_id INTEGER REFERENCES lotes(id)');
+  }
   const cajaMovimientoColumns = db.prepare("PRAGMA table_info(caja_movimientos)").all().map((c) => c.name);
   if (!cajaMovimientoColumns.includes('sucursal_id')) {
     db.exec('ALTER TABLE caja_movimientos ADD COLUMN sucursal_id INTEGER REFERENCES sucursales(id)');

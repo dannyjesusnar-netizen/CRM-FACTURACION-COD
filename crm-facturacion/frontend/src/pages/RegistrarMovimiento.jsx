@@ -139,10 +139,11 @@ export default function RegistrarMovimiento() {
     if (filas.length === 0) { toast.error('Agrega al menos una fila antes de registrar.'); return; }
     setEnviando(true);
     const aplicadas = [];
-    // Un ingreso (cantidad > 0) de quien no tiene permiso para aprobar
-    // ingresos de stock no se aplica de una vez — queda pendiente (ver
-    // routes/movements.js). Esas filas no tienen nada que mostrar en la
-    // constancia todavía (el stock no cambió), así que se cuentan aparte.
+    // Un movimiento (ingreso o salida) de quien no tiene permiso para
+    // aprobar movimientos de stock no se aplica de una vez — queda
+    // pendiente (ver routes/movements.js). Esas filas no tienen nada que
+    // mostrar en la constancia todavía (el stock no cambió), así que se
+    // cuentan aparte.
     let pendientes = 0;
     const errores = [];
     for (const f of filas) {
@@ -168,7 +169,7 @@ export default function RegistrarMovimiento() {
     if (aplicadas.length > 0) toast.success(`${aplicadas.length} movimiento(s) registrado(s).`);
     if (pendientes > 0) {
       toast.success(
-        `${pendientes} ingreso(s) enviado(s) para aprobación del supervisor — el stock se suma recién cuando lo aprueben (ver "Solicitudes de ingreso" en Movimientos).`
+        `${pendientes} movimiento(s) enviado(s) para aprobación del supervisor — el stock cambia recién cuando lo aprueben (ver "Solicitudes de Movimiento" en Movimientos).`
       );
     }
     if (errores.length > 0) {
@@ -200,9 +201,8 @@ export default function RegistrarMovimiento() {
         Elige un producto ya existente y solo ajusta la cantidad — positiva para un ingreso, negativa para una
         salida. Agrega tantas filas como necesites y al final regístralas todas juntas.
         {!user?.puede_aprobar_ingresos_stock && (
-          <> Un ingreso (cantidad positiva) que registres acá queda pendiente de aprobación de Gerencia o un
-          Supervisor — el stock se suma recién cuando lo aprueben; una salida (cantidad negativa) se aplica de
-          una vez, como siempre.</>
+          <> Lo que registres acá (ingreso o salida) queda pendiente de aprobación de Gerencia o un Supervisor —
+          el stock recién cambia cuando lo aprueben.</>
         )}
       </p>
 
