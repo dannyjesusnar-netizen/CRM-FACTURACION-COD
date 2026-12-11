@@ -100,6 +100,7 @@ export default function RegistrarMovimiento() {
   function agregarFila() {
     if (!productId) { toast.error('Selecciona un producto.'); return; }
     if (!cantidad || Number(cantidad) === 0) { toast.error('Ingresa una cantidad distinta de cero.'); return; }
+    if (esSalida && !motivo.trim()) { toast.error('Para una salida, indica el motivo.'); return; }
     if (proveedorRuc.trim() && proveedorRuc.trim().length !== 11) {
       toast.error('El RUC del proveedor debe tener 11 dígitos.');
       return;
@@ -234,7 +235,7 @@ export default function RegistrarMovimiento() {
           {canales.map((c) => <option key={c.id} value={c.nombre}>{c.nombre}</option>)}
         </select>
 
-        <label style={{ marginTop: 10 }}>Motivo (opcional)</label>
+        <label style={{ marginTop: 10 }}>{esSalida ? 'Motivo' : 'Motivo (opcional)'}</label>
         <input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ej: Conteo físico, mercadería dañada..." />
 
         <label style={{ marginTop: 10 }}>RUC del proveedor (opcional)</label>
