@@ -392,16 +392,16 @@ export default function Products() {
 
       <div className="ventas-actions">
         <button className="ventas-action-btn">Productos</button>
-        {accionesInventario.productos && (
+        {mostrarStock && accionesInventario.productos && (
           <button className="ventas-action-btn" onClick={() => navigate('/promociones')}>Promociones</button>
         )}
         {(accionesInventario.ajustes || accionesInventario.conteo || accionesInventario.importacion || accionesInventario.traslados) && (
           <button className="ventas-action-btn" onClick={() => navigate('/movimientos')}>Movimientos</button>
         )}
-        {accionesInventario.lotes && (
+        {mostrarStock && accionesInventario.lotes && (
           <button className="ventas-action-btn" onClick={() => navigate('/lotes')}>Lotes y Series</button>
         )}
-        {accionesInventario.traslados && (
+        {mostrarStock && accionesInventario.traslados && (
           <button className="ventas-action-btn" onClick={() => navigate('/traslados')}>Traslados</button>
         )}
       </div>
