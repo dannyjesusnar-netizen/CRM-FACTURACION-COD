@@ -79,6 +79,10 @@ function construirUsuarioCliente(user) {
     // Aprobar/rechazar traslados pendientes (ver routes/traslados.js) — un
     // vendedor de sede solo puede crearlos, no aprobarlos.
     puede_aprobar_traslados: tieneAccionSupervisor(user, 'aprobar_traslados'),
+    // Aprobar/rechazar solicitudes de ingreso de stock pendientes (ver
+    // routes/movements.js) — mismo criterio que aprobar_traslados: quien no
+    // tiene este permiso solo puede registrar el ingreso como solicitud.
+    puede_aprobar_ingresos_stock: tieneAccionSupervisor(user, 'aprobar_ingresos_stock'),
     // Crear/eliminar Canales de movimiento (Configuración → Canales de
     // movimiento) — mismo criterio que routes/movements.js:
     // requireGerenciaOSupervisorCanales, sin pasar por el módulo
