@@ -75,6 +75,9 @@ export default function Movements() {
   const accionesInventario = user?.inventario_acciones || {
     productos: true, lotes: true, tipos_inventario: true, ajustes: true, conteo: true, importacion: true, traslados: true,
   };
+  // Quién no puede aprobar ingresos de stock (asesores/vendedores) tampoco
+  // ve cuánto stock hay, en ningún lado de Inventario.
+  const mostrarStock = !!user?.puede_aprobar_ingresos_stock;
   const [movements, setMovements] = useState([]);
   const [resumenProductos, setResumenProductos] = useState([]);
   const [verResumenPorProducto, setVerResumenPorProducto] = useState(false);
@@ -422,8 +425,9 @@ export default function Movements() {
                 <tr>
                   <th>Fecha</th><th>Documento</th><th>Producto</th><th>Tipo</th><th>Canal</th>
                   <th>Cliente/Proveedor</th><th>Observación</th>
-                  <th style={{ textAlign: 'right' }}>Cantidad</th><th style={{ textAlign: 'right' }}>Stock resultante</th>
-                  <th style={{ textAlign: 'right' }}>Stock actual</th>
+                  <th style={{ textAlign: 'right' }}>Cantidad</th>
+                  {mostrarStock && <th style={{ textAlign: 'right' }}>Stock resultante</th>}
+                  {mostrarStock && <th style={{ textAlign: 'right' }}>Stock actual</th>}
                   <th>Usuario</th>
                 </tr>
               </thead>
@@ -438,8 +442,8 @@ export default function Movements() {
                     <td>{m.cliente_proveedor || '—'}</td>
                     <td>{m.motivo || '—'}</td>
                     <td style={{ textAlign: 'right' }}>{m.cantidad > 0 ? `+${m.cantidad}` : m.cantidad}</td>
-                    <td style={{ textAlign: 'right' }}>{m.stock_resultante ?? '—'}</td>
-                    <td style={{ textAlign: 'right' }}>{m.stock_actual ?? '—'}</td>
+                    {mostrarStock && <td style={{ textAlign: 'right' }}>{m.stock_resultante ?? '—'}</td>}
+                    {mostrarStock && <td style={{ textAlign: 'right' }}>{m.stock_actual ?? '—'}</td>}
                     <td>{m.usuario_nombre || '—'}</td>
                   </tr>
                 ))}
@@ -461,10 +465,10 @@ export default function Movements() {
               <select required value={conteoProductId} onChange={(e) => setConteoProductId(e.target.value)}>
                 <option value="">Selecciona un producto...</option>
                 {products.filter((p) => p.tipo === 'producto').map((p) => (
-                  <option key={p.id} value={p.id}>{p.nombre} (stock sistema: {p.stock})</option>
+                  <option key={p.id} value={p.id}>{p.nombre}{mostrarStock ? ` (stock sistema: ${p.stock})` : ''}</option>
                 ))}
               </select>
-              {productoConteo && (
+              {productoConteo && mostrarStock && (
                 <p className="caja-row-auto">Stock actual en el sistema: {productoConteo.stock} {productoConteo.unidad}</p>
               )}
               <label>Cantidad contada físicamente</label>

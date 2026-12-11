@@ -39,7 +39,15 @@ export default function Menu() {
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  const modulosVisibles = ACTIVE_MODULES.filter((m) => user?.permisos?.[m.modulo] !== false);
+  // Mismo criterio que el menú lateral (Layout.jsx): un Asesor sin permiso
+  // de aprobar ingresos de stock no "administra" Inventario, solo pide que
+  // se registre.
+  const esInventarioAsesor = !user?.puede_aprobar_ingresos_stock;
+  const modulosVisibles = ACTIVE_MODULES
+    .filter((m) => user?.permisos?.[m.modulo] !== false)
+    .map((m) => (m.modulo === 'inventario' && esInventarioAsesor
+      ? { ...m, label: 'Solicitud de registro de inventario', desc: 'Productos y movimientos' }
+      : m));
   const nombreCompleto = user?.full_name?.trim();
 
   return (

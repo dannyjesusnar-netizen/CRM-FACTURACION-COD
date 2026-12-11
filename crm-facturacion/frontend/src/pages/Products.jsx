@@ -79,6 +79,9 @@ export default function Products() {
   const accionesInventario = user?.inventario_acciones || {
     productos: true, lotes: true, tipos_inventario: true, ajustes: true, conteo: true, importacion: true, traslados: true,
   };
+  // Quién no puede aprobar ingresos de stock (asesores/vendedores) tampoco ve
+  // cuánto stock hay, en ningún lado de Inventario.
+  const mostrarStock = !!user?.puede_aprobar_ingresos_stock;
   const esRestaurante = empresa?.tipo_negocio === 'restaurante';
   const [products, setProducts] = useState([]);
   const [categorias, setCategorias] = useState([]);
@@ -272,11 +275,16 @@ export default function Products() {
     e.preventDefault();
     setError('');
     try {
+      // Si no se muestra el stock (sin permiso de aprobar ingresos), el campo
+      // "Stock inicial" del formulario quedó vacío por no tener el dato real
+      // — se manda undefined (no '') para que el backend conserve el stock
+      // actual tal cual, en vez de interpretarlo como "poner el stock en 0".
+      const payload = mostrarStock ? form : { ...form, stock: undefined };
       if (editingId) {
-        await api.put(`/products/${editingId}`, form);
+        await api.put(`/products/${editingId}`, payload);
         toast.success('Producto actualizado correctamente.');
       } else {
-        await api.post('/products', form);
+        await api.post('/products', payload);
         toast.success('Producto creado correctamente.');
       }
       setShowForm(false);
@@ -380,7 +388,7 @@ export default function Products() {
 
   return (
     <div>
-      <h1 className="page-title">Inventario</h1>
+      <h1 className="page-title">{mostrarStock ? 'Inventario' : 'Solicitud de registro de inventario'}</h1>
 
       <div className="ventas-actions">
         <button className="ventas-action-btn">Productos</button>
@@ -468,11 +476,13 @@ export default function Products() {
                 <th>Método</th>
                 <th>Canal</th>
                 <th style={{ textAlign: 'right' }}>
-                  {sedeFiltro === 'todas'
-                    ? 'Stock (todas las sedes)'
-                    : sedeFiltro
-                      ? `Stock (${sucursales.find((s) => String(s.id) === String(sedeFiltro))?.nombre || 'sede'})`
-                      : 'Stock'}
+                  {!mostrarStock
+                    ? 'Stock'
+                    : sedeFiltro === 'todas'
+                      ? 'Stock (todas las sedes)'
+                      : sedeFiltro
+                        ? `Stock (${sucursales.find((s) => String(s.id) === String(sedeFiltro))?.nombre || 'sede'})`
+                        : 'Stock'}
                 </th>
                 <th style={{ textAlign: 'right' }}>Precio</th>
                 <th></th>
@@ -494,7 +504,7 @@ export default function Products() {
                     <td>{p.proveedor_nombre || '—'}</td>
                     <td>{p.metodo_trabajo === 'contado' ? 'Contado' : p.metodo_trabajo === 'credito' ? 'Crédito' : p.metodo_trabajo === 'consignacion' ? 'Consignación' : '—'}</td>
                     <td>{p.canal_origen || '—'}</td>
-                    <td style={{ textAlign: 'right' }}>{stockMostrado ?? '—'}</td>
+                    <td style={{ textAlign: 'right' }}>{mostrarStock ? (stockMostrado ?? '—') : '—'}</td>
                     <td style={{ textAlign: 'right' }}>S/ {Number(p.precio_unitario).toFixed(2)}</td>
                     <td className="row-actions">
                       {accionesInventario.productos ? (
@@ -635,7 +645,7 @@ export default function Products() {
               </div>
 
               <div className="form-row">
-                {esServicio ? <div /> : (
+                {esServicio || !mostrarStock ? <div /> : (
                   <div>
                     <label>Stock inicial</label>
                     <input type="number" step="1" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} />

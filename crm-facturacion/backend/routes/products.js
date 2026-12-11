@@ -2,7 +2,7 @@ const express = require('express');
 const db = require('../db');
 const { requireAuth, resolveSucursal } = require('../middleware/auth');
 const { getStockSucursal, setStockSucursal, round2 } = require('../utils/stock');
-const { requireAccion, tienePermiso } = require('../utils/permisos');
+const { requireAccion, tienePermiso, tieneAccionSupervisor } = require('../utils/permisos');
 const { ejecutarTodoONada } = require('../utils/cargaMasiva');
 const { coincideProducto } = require('../utils/textMatch');
 
@@ -18,7 +18,11 @@ const FOTO_MAX_BYTES = 900 * 1024; // ~900KB en base64 (foto_data_url)
 // 'productos') más abajo; los de solo lectura quedan abiertos a cualquier
 // usuario autenticado, pero los datos sensibles de inventario (stock exacto,
 // costo de compra, proveedor) se ocultan para quien no tenga acceso al
-// módulo de Inventario — ver conStockDeSede.
+// módulo de Inventario — ver conStockDeSede. Además, aunque tenga el módulo
+// habilitado (p.ej. un Asesor que solo registra movimientos), el stock
+// exacto solo se manda a quien puede aprobar ingresos de stock
+// (puede_aprobar_ingresos_stock) — un Asesor no debe ver cuánto stock hay
+// en ningún lado, ni siquiera mirando la respuesta del API.
 
 // El stock que se muestra siempre es el de la sede activa (no el agregado de
 // toda la empresa) — coherente con la separación real por sede: lo que ve el
@@ -103,7 +107,7 @@ router.get('/', (req, res) => {
   if (q) {
     rows = rows.filter((r) => coincideProducto(q, r.nombre, `${r.codigo || ''} ${r.codigo_barras || ''}`));
   }
-  const mostrarStock = tienePermiso(req.user, 'inventario');
+  const mostrarStock = tienePermiso(req.user, 'inventario') && tieneAccionSupervisor(req.user, 'aprobar_ingresos_stock');
   res.json(rows.map((r) => conStockDeSede(r, sucursalParaStock, mostrarStock)));
 });
 
@@ -117,7 +121,7 @@ router.get('/categorias', (req, res) => {
 router.get('/:id', (req, res) => {
   const row = db.prepare('SELECT * FROM products WHERE id = ?').get(req.params.id);
   if (!row) return res.status(404).json({ error: 'Producto no encontrado.' });
-  res.json(conStockDeSede(row, req.sucursalId, tienePermiso(req.user, 'inventario')));
+  res.json(conStockDeSede(row, req.sucursalId, tienePermiso(req.user, 'inventario') && tieneAccionSupervisor(req.user, 'aprobar_ingresos_stock')));
 });
 
 // La unidad "ZZ" (Servicio) determina si el producto es un servicio (sin stock);

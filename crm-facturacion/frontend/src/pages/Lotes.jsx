@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import api from '../api';
 import { useToast } from '../context/ToastContext';
+import { useAuth } from '../context/AuthContext';
 
 const ESTADO_LABEL = { ok: 'Vigente', por_vencer: 'Por vencer', vencido: 'Vencido' };
 const ESTADO_BADGE = { ok: 'badge-good', por_vencer: 'badge-warning', vencido: 'badge-critical' };
@@ -14,6 +15,10 @@ const EMPTY_FORM = {
 export default function Lotes() {
   const toast = useToast();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  // Quién no puede aprobar ingresos de stock (asesores/vendedores) tampoco
+  // ve cuánto stock hay, en ningún lado de Inventario.
+  const mostrarStock = !!user?.puede_aprobar_ingresos_stock;
   const [lotes, setLotes] = useState([]);
   const [productos, setProductos] = useState([]);
   const [categorias, setCategorias] = useState([]);
@@ -176,9 +181,11 @@ export default function Lotes() {
                   <td>{l.producto_categoria || '—'}</td>
                   <td style={{ textTransform: 'capitalize' }}>{l.tipo}</td>
                   <td>{l.producto_unidad}</td>
-                  <td style={{ textAlign: 'right' }}>{l.cantidad_inicial}</td>
+                  <td style={{ textAlign: 'right' }}>{mostrarStock ? l.cantidad_inicial : '—'}</td>
                   <td style={{ textAlign: 'right' }}>
-                    <span className={l.cantidad_actual <= 0 ? 'badge badge-critical' : ''}>{l.cantidad_actual}</span>
+                    {mostrarStock ? (
+                      <span className={l.cantidad_actual <= 0 ? 'badge badge-critical' : ''}>{l.cantidad_actual}</span>
+                    ) : '—'}
                   </td>
                   <td>{l.fecha_vencimiento || 'Sin vencimiento'}</td>
                   <td><span className={'badge ' + (ESTADO_BADGE[l.estado_vencimiento] || 'badge-neutral')}>{ESTADO_LABEL[l.estado_vencimiento] || l.estado_vencimiento}</span></td>

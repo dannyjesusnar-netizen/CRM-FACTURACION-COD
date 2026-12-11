@@ -1,9 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import api from '../api';
+import { useAuth } from '../context/AuthContext';
 
 // Buscador en vivo de productos por nombre, código o código de barras.
 // Al seleccionar uno (click o Enter sobre el primer resultado) llama a onSelect(producto).
-export default function ProductSearchBar({ onSelect, placeholder }) {
+// mostrarStock: si no se pasa, se decide solo según el permiso de aprobar
+// ingresos de stock (quien no lo tiene — asesores/vendedores — no ve el
+// stock en ningún uso de este buscador, en toda la app). Se puede forzar
+// pasando explícitamente true/false.
+export default function ProductSearchBar({ onSelect, placeholder, mostrarStock }) {
+  const { user } = useAuth();
+  const mostrarStockFinal = mostrarStock === undefined ? !!user?.puede_aprobar_ingresos_stock : mostrarStock;
   const [q, setQ] = useState('');
   const [results, setResults] = useState([]);
   const [open, setOpen] = useState(false);
@@ -80,7 +87,7 @@ export default function ProductSearchBar({ onSelect, placeholder }) {
               <span className="psi-nombre">{p.nombre}</span>
               <span className="psi-meta">
                 {p.codigo}
-                {p.tipo === 'servicio' ? ' · Servicio' : p.stock !== undefined ? ` · Stock: ${p.stock}` : ''}
+                {p.tipo === 'servicio' ? ' · Servicio' : (mostrarStockFinal && p.stock !== undefined) ? ` · Stock: ${p.stock}` : ''}
                 {' '}· S/ {Number(p.precio_unitario).toFixed(2)}
               </span>
             </div>
