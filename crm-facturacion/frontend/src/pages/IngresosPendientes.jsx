@@ -51,6 +51,28 @@ export default function IngresosPendientes() {
     try {
       await api.post(`/movements/ingresos-pendientes/${id}/aprobar`);
       toast.success('Ingreso aprobado. El stock ya se sumó.');
+      // Misma constancia que se genera al registrar un movimiento directo
+      // (ver RegistrarMovimiento.jsx) — acá se arma con los datos de la
+      // solicitud recién aprobada, ya con los nombres de producto que
+      // vinieron en el listado.
+      const s = solicitudes.find((x) => x.id === id);
+      if (s) {
+        navigate('/movimientos/constancia', {
+          state: {
+            filas: [{
+              id: s.id,
+              codigo: s.producto_codigo,
+              producto_nombre: s.producto_nombre,
+              unidad: s.producto_unidad,
+              cantidad: s.cantidad,
+              codigo_lote: s.codigo_lote,
+              proveedor_nombre: s.proveedor_nombre,
+              motivo: s.motivo,
+            }],
+          },
+        });
+        return;
+      }
       load();
     } catch (err) {
       toast.error(err.response?.data?.error || 'No se pudo aprobar el ingreso.');
