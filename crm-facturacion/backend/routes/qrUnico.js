@@ -1,17 +1,10 @@
 const express = require('express');
 const QRCode = require('qrcode');
 const db = require('../db');
-const { requireAuth } = require('../middleware/auth');
-const { requireAccionConfiguracion } = require('../utils/permisos');
+const { requireAuth, requireGerencia } = require('../middleware/auth');
 
 const router = express.Router();
 router.use(requireAuth);
-
-// El QR/datos de Yape y Plin son, en la práctica, un método de pago más —
-// reutiliza el mismo permiso que el resto de "Métodos de pago" en vez de
-// quedar aparte, reservado a Gerencia (ver ACCIONES_POR_MODULO.configuracion
-// en utils/permisos.js).
-const requireMetodosPago = requireAccionConfiguracion('metodos_pago');
 
 const MEDIOS_VALIDOS = ['yape', 'plin'];
 const QR_MAX_LEN = 2_000_000;
@@ -36,7 +29,7 @@ router.get('/medios', (req, res) => {
 // PUT /api/qr-unico/medios/:medio — crea o actualiza (upsert) los datos de
 // Yape o Plin. Todo opcional: se puede guardar solo el nombre primero y la
 // foto después, por ejemplo.
-router.put('/medios/:medio', requireMetodosPago, (req, res) => {
+router.put('/medios/:medio', requireGerencia, (req, res) => {
   const { medio } = req.params;
   if (!MEDIOS_VALIDOS.includes(medio)) {
     return res.status(400).json({ error: 'medio inválido. Use yape o plin.' });

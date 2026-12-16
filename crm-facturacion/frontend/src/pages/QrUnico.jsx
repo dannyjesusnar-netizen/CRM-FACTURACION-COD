@@ -45,13 +45,7 @@ function comprimirImagen(file, maxWidth = 1000, calidad = 0.75) {
 export default function QrUnico() {
   const navigate = useNavigate();
   const toast = useToast();
-  const { empresa, user } = useAuth();
-  // El QR/datos de Yape y Plin se gatean con el mismo permiso que "Métodos
-  // de pago" (ver routes/qrUnico.js) — antes exclusivo de Gerencia. Borrar
-  // un pago ya registrado reutiliza "Eliminar movimiento" de Caja (ver
-  // routes/pagosQr.js).
-  const puedeEditarQr = user?.role === 'gerencia' || !!user?.configuracion_acciones?.metodos_pago;
-  const puedeEliminarPago = user?.role === 'gerencia' || !!user?.caja_acciones?.eliminar_movimiento;
+  const { empresa } = useAuth();
   const [medios, setMedios] = useState(emptyMedios());
   const [form, setForm] = useState({
     yape: { titular_nombre: '', titular_telefono: '' },
@@ -320,13 +314,9 @@ export default function QrUnico() {
                       <a href={p.foto_data_url} target="_blank" rel="noreferrer" className="btn-link">Ver foto</a>
                     </td>
                     <td className="row-actions">
-                      {puedeEliminarPago ? (
-                        <button className="btn-link danger" onClick={() => eliminarPago(p.id)} title="Eliminar">
-                          <Trash2 size={14} />
-                        </button>
-                      ) : (
-                        <span className="icon-link muted">—</span>
-                      )}
+                      <button className="btn-link danger" onClick={() => eliminarPago(p.id)} title="Eliminar">
+                        <Trash2 size={14} />
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -337,7 +327,6 @@ export default function QrUnico() {
             </table>
           </div>
 
-          {puedeEditarQr && (
           <div className="no-print" style={{ marginTop: 40 }}>
             <h3 style={{ marginBottom: 4 }}>Datos de Yape y Plin</h3>
             <p style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: 0, marginBottom: 16 }}>
@@ -427,7 +416,6 @@ export default function QrUnico() {
               })}
             </div>
           </div>
-          )}
         </>
       )}
 

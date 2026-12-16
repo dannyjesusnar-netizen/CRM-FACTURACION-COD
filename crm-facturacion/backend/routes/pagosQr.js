@@ -1,14 +1,8 @@
 const express = require('express');
 const db = require('../db');
-const { requireAuth, resolveSucursal } = require('../middleware/auth');
-const { requireAccion } = require('../utils/permisos');
+const { requireAuth, resolveSucursal, requireGerencia } = require('../middleware/auth');
 const { analizarComprobante } = require('../utils/ocrPago');
 const { hoyPeru } = require('../utils/fechas');
-
-// Borrar un pago QR ya registrado es, en la práctica, corregir un movimiento
-// de caja mal cargado — reutiliza el mismo permiso que "Eliminar movimiento"
-// de Caja y Bancos, en vez de quedar reservado a Gerencia.
-const requireEliminarMovimiento = requireAccion('caja', 'eliminar_movimiento');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -80,7 +74,7 @@ router.post('/', (req, res) => {
   res.status(201).json(db.prepare('SELECT * FROM pagos_qr WHERE id = ?').get(info.lastInsertRowid));
 });
 
-router.delete('/:id', requireEliminarMovimiento, (req, res) => {
+router.delete('/:id', requireGerencia, (req, res) => {
   const existente = db.prepare('SELECT * FROM pagos_qr WHERE id = ? AND sucursal_id = ?').get(req.params.id, req.sucursalId);
   if (!existente) return res.status(404).json({ error: 'Pago no encontrado.' });
   db.prepare('DELETE FROM pagos_qr WHERE id = ?').run(req.params.id);
