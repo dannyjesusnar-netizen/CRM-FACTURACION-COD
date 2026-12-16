@@ -203,7 +203,7 @@ export default function RolForm() {
                 className={'toggle-switch' + (todasLasAccionesSupervisorPrendidas ? ' on' : '')}
                 onClick={toggleTodoSupervisor}
                 aria-pressed={todasLasAccionesSupervisorPrendidas}
-                title="Prende o apaga las 7 opciones de abajo a la vez"
+                title={`Prende o apaga las ${accionesSupervisorDefs.length} opciones de abajo a la vez`}
               >
                 <span className="toggle-knob" />
               </button>

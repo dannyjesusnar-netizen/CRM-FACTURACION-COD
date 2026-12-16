@@ -431,7 +431,7 @@ export default function Configuracion() {
   }
 
   useEffect(() => {
-    if (user?.role === 'gerencia') loadBiTokens();
+    if (user?.role === 'gerencia' || user?.configuracion_acciones?.power_bi) loadBiTokens();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -623,7 +623,7 @@ export default function Configuracion() {
     loadLimiteSucursales();
     loadMetodosPago();
     loadLimitesAbonado();
-    if (user?.role === 'gerencia') loadPersonasLimiteAbonado();
+    if (user?.role === 'gerencia' || user?.configuracion_acciones?.limite_credito) loadPersonasLimiteAbonado();
     // /users, /users/operativos, /sucursales/solicitudes y /roles son
     // estrictamente de Gerencia en el backend (requireGerencia) — ni
     // Supervisor tiene acceso — así que pedirlos para cualquier otro rol
@@ -695,9 +695,10 @@ export default function Configuracion() {
 
   // Las series son por sede (SUNAT exige una serie distinta por punto de
   // emisión) — cada vez que se cambia la sede seleccionada arriba, se
-  // recargan sus propias series. /api/series es de Gerencia únicamente.
+  // recargan sus propias series. /api/series ya no es de Gerencia
+  // únicamente (ver routes/series.js: requireAccionConfiguracion('series')).
   useEffect(() => {
-    if (sucursalSeleccionadaId && user?.role === 'gerencia') loadSeries(sucursalSeleccionadaId);
+    if (sucursalSeleccionadaId && (user?.role === 'gerencia' || user?.configuracion_acciones?.series)) loadSeries(sucursalSeleccionadaId);
   }, [sucursalSeleccionadaId, user]);
 
   // No se manda el filtro de Estado al backend: siempre se trae el set
@@ -3025,7 +3026,7 @@ export default function Configuracion() {
                 )}
               </div>
 
-              {user?.role === 'gerencia' && (
+              {(user?.role === 'gerencia' || user?.configuracion_acciones?.limite_credito) && (
                 <div className="panel" style={{ marginTop: 24, maxWidth: 620 }}>
                   <h3 style={{ marginTop: 0 }}>Límite de venta al crédito (abonado)</h3>
                   <p style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: -8 }}>
@@ -3079,7 +3080,7 @@ export default function Configuracion() {
                 </div>
               )}
 
-              {user?.role === 'gerencia' && (
+              {(user?.role === 'gerencia' || user?.configuracion_acciones?.limite_credito) && (
                 <div className="panel" style={{ marginTop: 24, maxWidth: 820 }}>
                   <h3 style={{ marginTop: 0 }}>Límite de crédito por persona</h3>
                   <p style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: -8 }}>

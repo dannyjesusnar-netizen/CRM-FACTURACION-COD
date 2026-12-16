@@ -116,6 +116,11 @@ function construirUsuarioCliente(user) {
     // Vendedor). { productos, lotes, tipos_inventario, ajustes, conteo,
     // importacion, traslados }.
     inventario_acciones: accionesDeModulo(user, 'inventario'),
+    // Qué acciones de Caja y Bancos tiene este rol — por ahora solo se usa
+    // en el frontend para decidir si puede eliminar un pago QR ya registrado
+    // (ver routes/pagosQr.js: reutiliza 'eliminar_movimiento' de Caja).
+    // { apertura, movimientos, eliminar_movimiento, cuentas_por_cobrar, registrar_cobro }.
+    caja_acciones: accionesDeModulo(user, 'caja'),
   };
 }
 
