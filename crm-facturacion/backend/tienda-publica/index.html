@@ -55,6 +55,12 @@
   ::selection{background:var(--blue); color:#fff;}
   .wrap{max-width:1200px; margin-inline:auto; padding-inline:max(20px, env(safe-area-inset-left,0px)) max(20px, env(safe-area-inset-right,0px));}
   .band-inner{padding-block:clamp(3.2rem,7vw,5.5rem);}
+  /* Las fotos decorativas (.float-pic) son position:absolute, así que por
+     defecto el navegador las pinta por encima del contenido estático aunque
+     estén antes en el HTML. Dar a los contenedores de contenido su propio
+     position+z-index los sube por encima de las fotos otra vez. */
+  .wrap.band-inner{position:relative; z-index:1;}
+  #sedes > .section-head, #sedes > .sedes-grid{position:relative; z-index:1;}
   .eyebrow{font-weight:700; font-size:.74rem; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-dim); margin-bottom:.9rem;}
   @media (prefers-reduced-motion:no-preference){
     .reveal{opacity:0; transform:translateY(14px); transition:opacity .5s var(--ease-out), transform .5s var(--ease-out);}
