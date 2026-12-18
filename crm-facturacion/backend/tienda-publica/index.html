@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Organic and Fit</title>
+<meta name="description" content="Organic and Fit — nutrición deportiva en Lima. Catálogo y stock en vivo por sede.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+<style>
+  /*
+    Matching the reference closely: cold dark retail hero (mountain silhouette +
+    athlete + product jar), category-pill nav, partner/discount badge row,
+    three-line stacked headline with a white-to-blue gradient on the last line.
+    The rest of the page (catalog, sedes, philosophy, footer) carries the same
+    cold dark palette through to the end, per the one-theme rule.
+  */
+  :root{
+    --bg:#11161c; --bg-sunken:#0b0e12; --bg-raised:#181f27;
+    --ink:#f4f6f8; --ink-dim:#a7afb9; --line:rgba(255,255,255,.12);
+    --blue:#6fb3ff; --good:#35d487;
+    --warn:#ffcf6b; --bad:#ff7a7a;
+    --display:'Plus Jakarta Sans',system-ui,sans-serif;
+    --body:'Plus Jakarta Sans',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    --shadow:0 24px 50px -28px rgba(0,0,0,.6);
+    --ease-out:cubic-bezier(.23,1,.32,1); --ease-in-out:cubic-bezier(.77,0,.175,1);
+  }
+  @media (prefers-color-scheme: light){
+    :root:not([data-theme="dark"]){
+      --bg:#eef2f6; --bg-sunken:#e2e8ee; --bg-raised:#ffffff;
+      --ink:#101620; --ink-dim:#5b6472; --line:#d6dce3;
+      --blue:#2f6fe0; --good:#0f9a63;
+      --warn:#a4710f; --bad:#c23b2e;
+    }
+  }
+  :root[data-theme="light"]{
+    --bg:#eef2f6; --bg-sunken:#e2e8ee; --bg-raised:#ffffff;
+    --ink:#101620; --ink-dim:#5b6472; --line:#d6dce3;
+    --blue:#2f6fe0; --good:#0f9a63;
+    --warn:#a4710f; --bad:#c23b2e;
+  }
+
+  *{box-sizing:border-box;}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:var(--body); line-height:1.55; -webkit-font-smoothing:antialiased; overflow-x:hidden;}
+  #catalogo, #sedes, #nosotros, footer{position:relative; overflow:hidden;}
+  .float-pic{position:absolute; z-index:0; pointer-events:none; border-radius:14px; overflow:hidden; box-shadow:0 20px 36px -22px rgba(0,0,0,.55);}
+  .float-pic img{display:block; width:100%; height:100%; object-fit:cover;}
+  @media (prefers-reduced-motion:no-preference){ .float-pic{animation:drift 8s var(--ease-in-out) infinite;} }
+  @media (max-width:1100px){ .float-pic{display:none;} }
+  body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top,0px); z-index:70; background:var(--bg);}
+  h1,h2,h3{font-family:var(--display); font-weight:800; letter-spacing:-.01em; text-wrap:balance; margin:0;}
+  p{margin:0;}
+  a{color:inherit;}
+  ::selection{background:var(--blue); color:#fff;}
+  .wrap{max-width:1200px; margin-inline:auto; padding-inline:max(20px, env(safe-area-inset-left,0px)) max(20px, env(safe-area-inset-right,0px));}
+  .band-inner{padding-block:clamp(3.2rem,7vw,5.5rem);}
+  .eyebrow{font-weight:700; font-size:.74rem; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-dim); margin-bottom:.9rem;}
+  @media (prefers-reduced-motion:no-preference){
+    .reveal{opacity:0; transform:translateY(14px); transition:opacity .5s var(--ease-out), transform .5s var(--ease-out);}
+    .reveal.is-visible{opacity:1; transform:translateY(0);}
+    .reveal.d1{transition-delay:.05s;} .reveal.d2{transition-delay:.1s;} .reveal.d3{transition-delay:.15s;}
+    .drift{animation:drift 7s var(--ease-in-out) infinite;}
+    @keyframes drift{0%,100%{transform:translateY(0);} 50%{transform:translateY(-10px);}}
+  }
+  #productGroups{transition:filter 160ms var(--ease-out), opacity 160ms var(--ease-out);}
+  #productGroups.is-swapping{filter:blur(2px); opacity:.55;}
+  .btn{display:inline-flex; align-items:center; gap:.5rem; border-radius:10px; font-weight:700; font-size:.92rem; padding:.85rem 1.4rem; text-decoration:none; border:1.5px solid transparent; cursor:pointer; transition:transform 150ms var(--ease-out), box-shadow 150ms var(--ease-out), background 150ms var(--ease-out), border-color 150ms var(--ease-out); white-space:nowrap;}
+  .btn:active{transform:scale(.97);}
+  .btn-solid{background:#fff; color:#101620;}
+  .btn-line{background:transparent; border-color:rgba(255,255,255,.3); color:#fff;}
+
+  /* ---------- top bar + header ---------- */
+  .announce{background:#0b0e12; color:#c7cdd4; text-align:center; font-size:.74rem; font-weight:600; letter-spacing:.04em; padding:.5rem 1rem; display:flex; align-items:center; justify-content:center; gap:.4rem;}
+  .announce i{color:var(--blue);}
+  header{position:sticky; top:env(safe-area-inset-top,0px); z-index:50; background:rgba(17,22,28,.86); backdrop-filter:blur(10px); border-bottom:1px solid rgba(255,255,255,.08); color:#fff;}
+  .nav{display:flex; align-items:center; justify-content:space-between; gap:1rem; padding-block:.85rem;}
+  .logo{display:flex; align-items:baseline; gap:.25rem; font-family:var(--display); font-weight:800; font-size:1.2rem;}
+  .logo .plus{color:var(--blue);}
+  .cat-pills{display:none; gap:.25rem; font-size:.84rem; font-weight:600;}
+  @media (min-width:960px){.cat-pills{display:flex;}}
+  .cat-pills a{color:#b9c1ca; text-decoration:none; padding:.5rem .75rem; border-radius:999px; white-space:nowrap; transition:color 150ms var(--ease-out), background 150ms var(--ease-out);}
+  .cat-pills a.is-active{color:#101620; background:#fff;}
+  .nav-icons{display:flex; align-items:center; gap:.2rem;}
+  .icon-btn{width:2.2rem; height:2.2rem; display:grid; place-items:center; border-radius:999px; border:none; background:transparent; color:#fff; cursor:pointer; transition:background 150ms var(--ease-out), transform 100ms var(--ease-out);}
+  .icon-btn:active{transform:scale(.92);}
+
+  /* ---------- hero ---------- */
+  .hero{position:relative; overflow:clip; background:#11161c; margin-top:calc(-1 * env(safe-area-inset-top,0px)); color:#fff;}
+  .hero-bg{position:absolute; inset:0;}
+  .hero-bg .wash{position:absolute; inset:0; background:radial-gradient(120% 90% at 80% 15%, #1d2733 0%, #11161c 55%), linear-gradient(0deg, #05070900, #11161c 92%);}
+  .hero-bg svg{position:absolute; bottom:-2%; left:0; width:100%; height:58%;}
+  .hero-inner{position:relative; padding-top:calc(env(safe-area-inset-top,0px) + clamp(1.6rem,4vw,2.4rem)); padding-bottom:clamp(3.6rem,8vw,5.5rem);}
+  .promo-row{display:flex; flex-wrap:wrap; align-items:center; gap:.8rem; font-size:.84rem; font-weight:600; color:#aeb6bf; margin-bottom:1.6rem;}
+  .promo-row b{color:var(--good);}
+  .kicker{display:inline-flex; align-items:center; gap:.5rem; font-size:.76rem; font-weight:700; padding:.4rem .8rem; border-radius:999px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.14); color:#dfe4e9; margin-bottom:1.3rem;}
+  .kicker i{color:var(--blue);}
+  .hero-grid{display:grid; gap:2rem; position:relative;}
+  @media (min-width:960px){.hero-grid{grid-template-columns:1.05fr .95fr; align-items:center;}}
+  .hero h1{font-size:clamp(2.6rem,6.4vw,4.6rem); line-height:.98;}
+  .hero h1 .last{background:linear-gradient(100deg,#ffffff,var(--blue) 70%); -webkit-background-clip:text; background-clip:text; color:transparent;}
+  .hero-sub{max-width:38ch; color:#fff; font-weight:600; font-size:1rem; margin-top:1.2rem;}
+  .hero-ctas{display:flex; flex-wrap:wrap; gap:.8rem; margin-top:1.6rem;}
+  .hero-note{margin-top:1.7rem; font-size:.74rem; color:#7e8893; max-width:46ch;}
+  .product-stage{position:relative; display:flex; justify-content:center; align-items:center; min-height:360px;}
+  .product-stage svg{width:min(78%,260px); filter:drop-shadow(0 30px 40px rgba(0,0,0,.5));}
+
+  /* ---------- catalog ---------- */
+  .band-sunken{background:var(--bg-sunken);}
+  .section-head{max-width:56ch; margin-bottom:2rem;}
+  .section-head h2{font-size:clamp(1.7rem,3.2vw,2.4rem);}
+  .sede-switch{display:flex; flex-wrap:wrap; gap:.4rem; background:var(--bg-raised); border:1px solid var(--line); border-radius:999px; padding:.3rem; margin-block:1.3rem; width:fit-content; max-width:100%;}
+  .sede-pill{position:relative; z-index:1; border:none; background:transparent; color:var(--ink-dim); font-weight:700; font-size:.88rem; padding:.6rem 1rem; border-radius:999px; cursor:pointer; font-family:var(--body); transition:color 150ms var(--ease-out), background 150ms var(--ease-out), transform 100ms var(--ease-out); white-space:nowrap;}
+  .sede-pill:active{transform:scale(.96);}
+  .sede-pill[aria-pressed="true"]{background:#fff; color:#101620;}
+  .demo-note{font-size:.78rem; color:var(--ink-dim); margin-bottom:2rem; max-width:52ch;}
+  .group{margin-top:1.6rem;}
+  .group + .group{border-top:1px solid var(--line); padding-top:1.6rem;}
+  .group-title{font-family:var(--display); font-weight:700; font-size:1.1rem; margin-bottom:.4rem;}
+  .prow{display:flex; align-items:flex-start; justify-content:space-between; gap:1.2rem; padding-block:1rem;}
+  .prow + .prow{border-top:1px solid color-mix(in srgb, var(--line) 60%, transparent);}
+  .prow-name{font-weight:700; font-size:1.02rem;}
+  .prow-desc{color:var(--ink-dim); font-size:.86rem; margin-top:.2rem; max-width:40ch;}
+  .prow-right{text-align:right; flex:none;}
+  .prow-price{font-family:var(--display); font-weight:800; font-size:1.2rem;}
+  .stock-line{display:flex; align-items:center; justify-content:flex-end; gap:.4rem; font-size:.8rem; font-weight:700; margin-top:.35rem;}
+  .stock-line::before{content:""; width:.5rem; height:.5rem; border-radius:50%; background:currentColor;}
+  .stock-good{color:var(--good);} .stock-warn{color:var(--warn);} .stock-bad{color:var(--bad);}
+
+  /* ---------- sedes ---------- */
+  .sedes-grid{display:grid; gap:1.1rem; grid-template-columns:1fr;}
+  @media (min-width:800px){.sedes-grid{grid-template-columns:1fr 1fr;}}
+  .sede-card{background:var(--bg-raised); border:1px solid var(--line); border-radius:18px; padding:1.6rem;}
+  .sede-card i.pin{font-size:1.6rem; color:var(--blue);}
+  .sede-card h3{font-size:1.3rem; margin-top:.8rem;}
+  .meta-row{display:flex; gap:.55rem; font-size:.9rem; color:var(--ink-dim); margin-top:.7rem; align-items:flex-start;}
+  .meta-row i{margin-top:.2rem;}
+  .sede-desc{color:var(--ink-dim); font-size:.88rem; margin-top:.9rem;}
+
+  /* ---------- philosophy ---------- */
+  .philo-lead{font-family:var(--display); font-weight:700; font-size:clamp(1.5rem,3vw,2.1rem); line-height:1.25; max-width:24ch; margin-bottom:2.4rem;}
+  .philo-grid{display:grid; gap:1.6rem;}
+  .philo-main{max-width:50ch;}
+  .philo-main .num, .philo-sub .num{font-family:var(--display); font-weight:800; color:var(--blue); font-size:.95rem; display:block; margin-bottom:.4rem;}
+  .philo-main h3{font-size:1.4rem;}
+  .philo-main p{color:var(--ink-dim); margin-top:.5rem; max-width:42ch;}
+  .philo-rest{display:grid; gap:1.6rem; grid-template-columns:1fr; border-top:1px solid var(--line); padding-top:1.6rem;}
+  @media (min-width:760px){.philo-rest{grid-template-columns:1fr 1fr;}}
+  .philo-sub h3{font-size:1.1rem;}
+  .philo-sub p{color:var(--ink-dim); font-size:.92rem; margin-top:.4rem; max-width:34ch;}
+
+  /* ---------- footer ---------- */
+  footer{background:var(--bg-sunken); border-top:1px solid var(--line);}
+  .foot-grid{display:grid; gap:2rem; grid-template-columns:1.2fr 1fr 1fr;}
+  @media (max-width:720px){.foot-grid{grid-template-columns:1fr;}}
+  .foot-col h4{font-size:.76rem; text-transform:uppercase; letter-spacing:.08em; color:var(--ink-dim); margin-bottom:.8rem; font-weight:700;}
+  .foot-col a{display:block; text-decoration:none; font-size:.92rem; padding-block:.26rem; color:var(--ink); transition:color 150ms var(--ease-out);}
+  .copy-line{border-top:1px solid var(--line); margin-top:2rem; padding-top:1.3rem; font-size:.78rem; color:var(--ink-dim); display:flex; flex-wrap:wrap; gap:.6rem; justify-content:space-between;}
+
+  /* decorative hover only for devices that truly hover, so taps on touch screens
+     never get stuck in a false "hover" state */
+  @media (hover:hover) and (pointer:fine){
+    .btn-solid:hover{box-shadow:var(--shadow);}
+    .btn-line:hover{border-color:#fff;}
+    .cat-pills a:hover{color:#fff; background:rgba(255,255,255,.08);}
+    .icon-btn:hover{background:rgba(255,255,255,.1);}
+    .foot-col a:hover{color:var(--blue);}
+  }
+</style>
+</head>
+<body>
+
+<div class="announce"><i class="ph ph-truck"></i>Entrega en 24-48h en Lima</div>
+<header>
+  <div class="wrap nav">
+    <div class="logo">ORGANIC<span class="plus">+</span>FIT</div>
+    <nav class="cat-pills" aria-label="Categorías">
+      <a href="#catalogo" class="is-active">Todo</a>
+      <a href="#catalogo">Pre-entreno</a>
+      <a href="#catalogo">Proteína</a>
+      <a href="#catalogo">Creatina</a>
+      <a href="#catalogo">Vitaminas</a>
+      <a href="#catalogo">Quemadores</a>
+      <a href="#sedes">Accesorios</a>
+    </nav>
+    <div class="nav-icons">
+      <button class="icon-btn" type="button" aria-label="Buscar"><i class="ph ph-magnifying-glass"></i></button>
+      <button class="icon-btn" type="button" aria-label="Cuenta"><i class="ph ph-user"></i></button>
+      <button class="icon-btn" type="button" aria-label="Carrito"><i class="ph ph-shopping-bag"></i></button>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-bg" aria-hidden="true">
+    <div class="wash"></div>
+    <svg viewBox="0 0 1440 400" preserveAspectRatio="none">
+      <path d="M0 320 L180 170 L330 250 L500 110 L660 230 L830 80 L1000 220 L1180 130 L1330 210 L1440 160 L1440 400 L0 400 Z" fill="#232c37" opacity=".9"/>
+      <path d="M0 360 L220 250 L380 300 L560 210 L740 300 L920 190 L1100 290 L1260 230 L1440 280 L1440 400 L0 400 Z" fill="#161b22"/>
+    </svg>
+  </div>
+  <div class="float-pic" style="top:8%; left:3%; width:110px; height:110px; opacity:.32; transform:rotate(-8deg); animation-duration:9s;"><img src="img/p1.jpg" alt=""></div>
+  <div class="float-pic" style="top:58%; right:4%; width:90px; height:90px; opacity:.4; transform:rotate(6deg); animation-duration:7s; animation-delay:.6s;"><img src="img/p4.jpg" alt=""></div>
+  <div class="float-pic" style="top:5%; right:16%; width:68px; height:68px; opacity:.38; transform:rotate(10deg); animation-duration:8s; animation-delay:1.2s;"><img src="img/p8.jpg" alt=""></div>
+  <div class="wrap hero-inner">
+    <div class="promo-row reveal">
+      <span>Tienda oficial Organic and Fit</span>
+      <span><b>Descuento de bienvenida aplicado</b></span>
+    </div>
+    <div class="hero-grid">
+      <div>
+        <span class="kicker reveal d1"><i class="ph ph-seal-check"></i>Stock verificado por sede</span>
+        <h1 class="reveal d1">Entrena<br>para<br><span class="last">rendir.</span></h1>
+        <p class="hero-sub reveal d2">Las marcas que ya conoces (Applied Nutrition, QNT, Muscletech y más) con disponibilidad real en Miraflores y San Borja.</p>
+        <div class="hero-ctas reveal d3">
+          <a class="btn btn-solid" href="#catalogo">Encuentra tu stack <i class="ph ph-arrow-right"></i></a>
+          <a class="btn btn-line" href="#catalogo">Ver productos</a>
+        </div>
+        <p class="hero-note reveal d3">Sitio de demostración: catálogo, stock y sedes son datos de ejemplo. En tu sitio real se conectan a tu inventario en QORIA.</p>
+      </div>
+      <div class="product-stage reveal d2">
+        <svg class="drift" viewBox="0 0 220 300" fill="none" aria-hidden="true">
+          <path d="M60 36c0-10 8-18 18-18h64c10 0 18 8 18 18v18H60V36Z" fill="#30343a"/>
+          <rect x="56" y="54" width="108" height="214" rx="14" fill="url(#jarBody)"/>
+          <rect x="56" y="54" width="108" height="214" rx="14" fill="url(#jarShine)" opacity=".5"/>
+          <rect x="70" y="118" width="80" height="96" rx="6" fill="#f4f6f8"/>
+          <text x="110" y="150" text-anchor="middle" fill="#11161c" font-family="Plus Jakarta Sans, sans-serif" font-weight="800" font-size="16">ISO-XP</text>
+          <text x="110" y="172" text-anchor="middle" fill="#2f6fe0" font-family="Plus Jakarta Sans, sans-serif" font-weight="700" font-size="10" letter-spacing="2">WHEY ISOLATE</text>
+          <text x="110" y="188" text-anchor="middle" fill="#5b6472" font-family="Plus Jakarta Sans, sans-serif" font-size="8">1.8 KG / CHOCOLATE</text>
+          <defs>
+            <linearGradient id="jarBody" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#2a2e34"/>
+              <stop offset="1" stop-color="#121418"/>
+            </linearGradient>
+            <linearGradient id="jarShine" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#ffffff22"/>
+              <stop offset=".4" stop-color="#ffffff00"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band-sunken" id="catalogo">
+  <div class="float-pic" style="top:6%; left:2%; width:90px; height:90px; opacity:.32; transform:rotate(-6deg); animation-duration:8s;"><img src="img/p5.jpg" alt=""></div>
+  <div class="float-pic" style="top:38%; right:3%; width:100px; height:100px; opacity:.34; transform:rotate(5deg); animation-duration:7.5s; animation-delay:.8s;"><img src="img/p6.jpg" alt=""></div>
+  <div class="float-pic" style="top:70%; left:4%; width:84px; height:84px; opacity:.3; transform:rotate(8deg); animation-duration:9s; animation-delay:1.4s;"><img src="img/p9.jpg" alt=""></div>
+  <div class="float-pic" style="top:88%; right:6%; width:78px; height:78px; opacity:.3; transform:rotate(-7deg); animation-duration:8.5s; animation-delay:.3s;"><img src="img/p7.jpg" alt=""></div>
+  <div class="wrap band-inner">
+    <div class="section-head reveal">
+      <p class="eyebrow">Disponibilidad en tienda</p>
+      <h2>Elige tu sede y mira el stock real</h2>
+    </div>
+    <div class="sede-switch" role="group" aria-label="Elegir sede" id="sedeSwitch"></div>
+    <p class="demo-note" id="demoNote">Conectando con tu inventario en QORIA…</p>
+    <div id="productGroups"></div>
+  </div>
+</section>
+
+<section class="wrap band-inner" id="sedes">
+  <div class="float-pic" style="top:4%; right:1%; width:92px; height:92px; opacity:.3; transform:rotate(-5deg); animation-duration:8s;"><img src="img/p10.jpg" alt=""></div>
+  <div class="float-pic" style="bottom:4%; left:1%; width:86px; height:86px; opacity:.3; transform:rotate(7deg); animation-duration:7s; animation-delay:1s;"><img src="img/p11.jpg" alt=""></div>
+  <div class="float-pic" style="top:44%; right:2%; width:70px; height:70px; opacity:.26; transform:rotate(4deg); animation-duration:9s; animation-delay:.5s;"><img src="img/p12.jpg" alt=""></div>
+  <div class="section-head reveal">
+    <p class="eyebrow">Visítanos</p>
+    <h2>Dos tiendas en Lima</h2>
+  </div>
+  <div class="sedes-grid">
+    <div class="sede-card reveal d1">
+      <i class="ph ph-map-pin pin"></i>
+      <h3>Miraflores</h3>
+      <div class="meta-row"><i class="ph ph-map-pin"></i><span>Av. Larco 123, Miraflores (dirección de ejemplo)</span></div>
+      <div class="meta-row"><i class="ph ph-clock"></i><span>Lun-Sáb 9:00 am-8:30 pm, Dom 10:00 am-2:00 pm</span></div>
+      <p class="sede-desc">Asesoría nutricional y prueba de producto en tienda.</p>
+    </div>
+    <div class="sede-card reveal d2">
+      <i class="ph ph-map-pin pin"></i>
+      <h3>San Borja</h3>
+      <div class="meta-row"><i class="ph ph-map-pin"></i><span>Av. San Borja Norte 456, San Borja (dirección de ejemplo)</span></div>
+      <div class="meta-row"><i class="ph ph-clock"></i><span>Lun-Sáb 9:00 am-8:30 pm, Dom 10:00 am-2:00 pm</span></div>
+      <p class="sede-desc">Recojo en tienda y zona de batidos.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band-sunken" id="nosotros">
+  <div class="float-pic" style="top:8%; left:2%; width:96px; height:96px; opacity:.3; transform:rotate(6deg); animation-duration:8s;"><img src="img/p13.jpg" alt=""></div>
+  <div class="float-pic" style="bottom:6%; right:3%; width:88px; height:88px; opacity:.3; transform:rotate(-6deg); animation-duration:7.5s; animation-delay:.7s;"><img src="img/p14.jpg" alt=""></div>
+  <div class="float-pic" style="top:48%; right:1%; width:74px; height:74px; opacity:.26; transform:rotate(9deg); animation-duration:9s; animation-delay:1.3s;"><img src="img/p2.jpg" alt=""></div>
+  <div class="wrap band-inner">
+    <p class="eyebrow reveal">Por qué elegirnos</p>
+    <p class="philo-lead reveal d1">Lo orgánico y el rendimiento no compiten. Se entrenan juntos.</p>
+    <div class="philo-grid">
+      <div class="philo-main reveal d1">
+        <span class="num">01</span>
+        <h3>Ingredientes limpios</h3>
+        <p>Sin rellenos ni mezclas oscuras. Cada lote con su ficha de pureza a la vista.</p>
+      </div>
+      <div class="philo-rest">
+        <div class="philo-sub reveal d2">
+          <span class="num">02</span>
+          <h3>Asesoría real en tienda</h3>
+          <p>Nuestro equipo arma tu plan según tu objetivo, no solo te despacha un frasco.</p>
+        </div>
+        <div class="philo-sub reveal d3">
+          <span class="num">03</span>
+          <h3>Stock que no miente</h3>
+          <p>Si la web dice que hay en tu sede, hay. Conectado al mismo sistema del mostrador.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer id="contacto">
+  <div class="float-pic" style="top:10%; left:2%; width:90px; height:90px; opacity:.26; transform:rotate(-5deg); animation-duration:8s;"><img src="img/p15.jpg" alt=""></div>
+  <div class="float-pic" style="top:36%; right:3%; width:80px; height:80px; opacity:.26; transform:rotate(6deg); animation-duration:7s; animation-delay:.9s;"><img src="img/p16.jpg" alt=""></div>
+  <div class="float-pic" style="bottom:4%; left:6%; width:70px; height:70px; opacity:.22; transform:rotate(8deg); animation-duration:9s; animation-delay:1.5s;"><img src="img/p3.jpg" alt=""></div>
+  <div class="wrap band-inner">
+    <div class="foot-grid">
+      <div class="foot-col">
+        <div class="logo">ORGANIC<span class="plus">+</span>FIT</div>
+        <p style="color:var(--ink-dim); font-size:.9rem; margin-top:.8rem; max-width:34ch;">Nutrición deportiva con ingredientes orgánicos, en tienda en Miraflores y San Borja.</p>
+      </div>
+      <div class="foot-col">
+        <h4>Sedes</h4>
+        <a href="#sedes">Miraflores</a>
+        <a href="#sedes">San Borja</a>
+      </div>
+      <div class="foot-col">
+        <h4>Contacto (ejemplo)</h4>
+        <a href="#" onclick="return false" style="cursor:default;">WhatsApp: +51 9XX XXX XXX</a>
+        <a href="#" onclick="return false" style="cursor:default;">hola@organicandfit.pe</a>
+      </div>
+    </div>
+    <div class="copy-line">
+      <span>© 2026 Organic and Fit. Sitio de demostración.</span>
+      <span>Catálogo, stock y sedes reales se conectan en un solo paso desde QORIA.</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var ORGANIC_AND_FIT_RUC = '20608246399';
+  // Ruta relativa: esta página la sirve el mismo backend que expone la API,
+  // así que no hace falta el dominio completo ni CORS entre orígenes.
+  var API_URL = '/api/catalogo-publico/' + ORGANIC_AND_FIT_RUC;
+
+  var FALLBACK = {
+    sedes: ['Miraflores', 'San Borja'],
+    productos: [
+      {nombre:'ABE Pre Workout', categoria:'Pre-entreno y creatina', marca:'Applied Nutrition', desc:'Cafeína + bomba de óxido nítrico.', precio:159.00, stock:{Miraflores:14, 'San Borja':5}},
+      {nombre:'Creatina Monohidratada 800 g', categoria:'Pre-entreno y creatina', marca:'QNT', desc:'Fuerza y potencia.', precio:249.00, stock:{Miraflores:9, 'San Borja':0}},
+      {nombre:'Ghost Legend 30 serv', categoria:'Pre-entreno y creatina', marca:'Ghost', desc:'Pump y enfoque.', precio:229.00, stock:{Miraflores:0, 'San Borja':6}},
+      {nombre:'Iso-Xp 1.8 kg', categoria:'Proteína y recuperación', marca:'Applied Nutrition', desc:'Aislado de absorción rápida.', precio:439.00, stock:{Miraflores:11, 'San Borja':2}},
+      {nombre:'Muscle Whey 5.1 lb', categoria:'Proteína y recuperación', marca:'Muscleen', desc:'Para volumen y recuperación.', precio:280.00, stock:{Miraflores:4, 'San Borja':7}},
+      {nombre:'EAA Fruit Punch 30 serv', categoria:'Proteína y recuperación', marca:'Muscletech', desc:'Aminoácidos esenciales.', precio:189.00, stock:{Miraflores:0, 'San Borja':0}},
+      {nombre:'Multivitamin Gummies', categoria:'Vitaminas y bienestar', marca:'Natures Truth', desc:'En gomitas.', precio:125.00, stock:{Miraflores:23, 'San Borja':16}},
+      {nombre:'Ashwagandha KSM-66 60 caps', categoria:'Vitaminas y bienestar', marca:'Revive', desc:'Manejo del estrés.', precio:159.00, stock:{Miraflores:5, 'San Borja':0}},
+      {nombre:'Omega 3 1000mg 200 caps', categoria:'Vitaminas y bienestar', marca:'Alaska', desc:'Salud cardiovascular.', precio:189.00, stock:{Miraflores:0, 'San Borja':9}}
+    ]
+  };
+
+  var state = {sedes:[], productos:[], sedeActiva:null};
+
+  function stockLine(qty){
+    qty = qty || 0;
+    if(qty > 8) return ['stock-good', qty + ' uds en stock'];
+    if(qty > 0) return ['stock-warn', 'Quedan ' + qty];
+    return ['stock-bad', 'Agotado aquí'];
+  }
+
+  function groupBy(productos){
+    var order = [], groups = {};
+    productos.forEach(function(p){
+      var key = p.categoria || 'Catálogo';
+      if (!groups[key]){ groups[key] = []; order.push(key); }
+      groups[key].push(p);
+    });
+    return order.map(function(key){ return {title:key, items:groups[key]}; });
+  }
+
+  function render(){
+    var host = document.getElementById('productGroups');
+    var sede = state.sedeActiva;
+    host.innerHTML = groupBy(state.productos).map(function(group){
+      var rows = group.items.map(function(p){
+        var s = stockLine((p.stock || {})[sede]);
+        var desc = [p.marca, p.desc].filter(Boolean).join('. ');
+        return '<div class="prow">' +
+          '<div><div class="prow-name">'+p.nombre+'</div><div class="prow-desc">'+desc+'</div></div>' +
+          '<div class="prow-right"><div class="prow-price">S/ '+Number(p.precio).toFixed(2)+'</div><div class="stock-line '+s[0]+'">'+s[1]+'</div></div>' +
+        '</div>';
+      }).join('');
+      return '<div class="group"><div class="group-title">'+group.title+'</div>'+rows+'</div>';
+    }).join('');
+  }
+
+  function swapSede(sede){
+    state.sedeActiva = sede;
+    var switchEl = document.getElementById('sedeSwitch');
+    switchEl.querySelectorAll('.sede-pill').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.sede === sede ? 'true' : 'false'); });
+    var host = document.getElementById('productGroups');
+    var canAnimate = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+    if (!canAnimate){ render(); return; }
+    host.classList.add('is-swapping');
+    setTimeout(function(){
+      render();
+      requestAnimationFrame(function(){ host.classList.remove('is-swapping'); });
+    }, 140);
+  }
+
+  function buildSwitch(sedes){
+    var switchEl = document.getElementById('sedeSwitch');
+    switchEl.innerHTML = sedes.map(function(nombre, i){
+      return '<button class="sede-pill" data-sede="'+nombre+'" type="button" aria-pressed="'+(i===0?'true':'false')+'">'+nombre+'</button>';
+    }).join('');
+    switchEl.querySelectorAll('.sede-pill').forEach(function(btn){
+      btn.addEventListener('click', function(){ swapSede(btn.dataset.sede); });
+    });
+  }
+
+  function setup(sedes, productos, note){
+    state.sedes = sedes;
+    state.productos = productos;
+    state.sedeActiva = sedes[0];
+    buildSwitch(sedes);
+    render();
+    document.getElementById('demoNote').textContent = note;
+  }
+
+  function useFallback(note){
+    setup(FALLBACK.sedes, FALLBACK.productos.map(function(p){ return {nombre:p.nombre, categoria:p.categoria, marca:p.marca, desc:p.desc, precio:p.precio, stock:p.stock}; }), note);
+  }
+
+  function loadCatalogo(){
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 7000) : null;
+    fetch(API_URL, ctrl ? {signal: ctrl.signal} : {})
+      .then(function(r){ if(!r.ok) throw new Error('http '+r.status); return r.json(); })
+      .then(function(data){
+        clearTimeout(timer);
+        var sedes = (data.sedes || []).map(function(s){ return s.nombre; });
+        if (!sedes.length) throw new Error('sin sedes');
+        var productos = (data.productos || []).map(function(p){
+          var stock = {};
+          (data.sedes || []).forEach(function(s){ stock[s.nombre] = (p.stock_por_sede || {})[s.id] || 0; });
+          return {nombre:p.nombre, categoria:p.categoria || 'Catálogo', marca:p.marca, precio:p.precio, stock:stock};
+        });
+        if (!productos.length) throw new Error('sin productos');
+        setup(sedes, productos, 'Conectado a tu inventario real en QORIA (' + (data.nombre_comercio || 'Organic and Fit') + ').');
+      })
+      .catch(function(){
+        clearTimeout(timer);
+        useFallback('No se pudo conectar al inventario en vivo ahora mismo — mostrando un catálogo de ejemplo.');
+      });
+  }
+
+  loadCatalogo();
+
+  if (window.matchMedia('(prefers-reduced-motion: no-preference)').matches && 'IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('is-visible'); io.unobserve(e.target); } });
+    }, {threshold:.2});
+    document.querySelectorAll('.reveal').forEach(function(el){ io.observe(el); });
+  } else {
+    document.querySelectorAll('.reveal').forEach(function(el){ el.classList.add('is-visible'); });
+  }
+})();
+</script>
+</body>
+</html>

@@ -146,6 +146,15 @@ app.use('/api/dashboard-publico', dashboardPublicoRoutes);
 // sitio web externo, ver routes/catalogoPublico.js.
 app.use('/api/catalogo-publico', catalogoPublicoRoutes);
 
+// Vitrina pública de Organic and Fit (archivos estáticos). Se sirve desde
+// este mismo backend para que su fetch() a /api/catalogo-publico sea del
+// mismo origen, sin CORS ni restricciones de navegador.
+const tiendaPublicaDir = path.join(__dirname, 'tienda-publica');
+if (fs.existsSync(tiendaPublicaDir)) {
+  app.use('/tienda', express.static(tiendaPublicaDir));
+  app.get('/tienda/*', (req, res) => res.sendFile(path.join(tiendaPublicaDir, 'index.html')));
+}
+
 // panel-central: su API vive en /panel-api (no /api, para no chocar con la
 // de este CRM) y su login/base de datos son completamente independientes
 // (correo+contraseña propios, ver PANEL_JWT_SECRET) — solo comparte el
@@ -167,7 +176,7 @@ const frontendDist = path.join(__dirname, '..', 'frontend', 'dist');
 if (fs.existsSync(frontendDist)) {
   app.use(express.static(frontendDist));
   app.get('*', (req, res, next) => {
-    if (req.path.startsWith('/api/') || req.path.startsWith('/panel')) return next();
+    if (req.path.startsWith('/api/') || req.path.startsWith('/panel') || req.path.startsWith('/tienda')) return next();
     res.sendFile(path.join(frontendDist, 'index.html'));
   });
 }
