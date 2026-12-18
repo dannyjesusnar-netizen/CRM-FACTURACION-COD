@@ -398,6 +398,87 @@
     });
   }
 
+  // Fotos recortadas del catálogo de WhatsApp, emparejadas por nombre SOLO
+  // para esta vitrina (no se tocan ni se guardan en QORIA). Si un nombre no
+  // calza lo suficiente, se usa el ícono genérico como antes.
+  var FOTOS_CATALOGO = [
+    {"nombre": "Shaaboom Pump 385gr Kevin Levrone", "foto": "img/catalogo/f01.jpg"},
+    {"nombre": "Bloom Energy 12oz Bloom", "foto": "img/catalogo/f02.jpg"},
+    {"nombre": "Creatina monohidratada 800gr QNT", "foto": "img/catalogo/f03.jpg"},
+    {"nombre": "Xtend 90 serv", "foto": "img/catalogo/f04.jpg"},
+    {"nombre": "Creatina 1kg Insane Labz", "foto": "img/catalogo/f05.jpg"},
+    {"nombre": "No carbs 60caps Liponox", "foto": "img/catalogo/f06.jpg"},
+    {"nombre": "Isoject 1.8kg Evogen Nutrition", "foto": "img/catalogo/f07.jpg"},
+    {"nombre": "Tiras Bucales Negro Wayra", "foto": "img/catalogo/f08.jpg"},
+    {"nombre": "Black Maca Capsulas Demolitor", "foto": "img/catalogo/f09.jpg"},
+    {"nombre": "Botella Ghost Hydration Kiwi Strawberry", "foto": "img/catalogo/f10.jpg"},
+    {"nombre": "Citrato De Magnesio 60 Caps Solgar", "foto": "img/catalogo/f11.jpg"},
+    {"nombre": "Amino IV 405 Gr 30 Serv PEScience", "foto": "img/catalogo/f12.jpg"},
+    {"nombre": "Fish oil 2000mg lemon flavor 60caps", "foto": "img/catalogo/f13.jpg"},
+    {"nombre": "Whey Isolate Zero Carb 2Lb QNT", "foto": "img/catalogo/f14.jpg"},
+    {"nombre": "Bcaa 10:1:1 Lab Nutrition", "foto": "img/catalogo/f15.jpg"},
+    {"nombre": "Balance Oil Orange Lemon Mint 300ml", "foto": "img/catalogo/f16.jpg"},
+    {"nombre": "Alpha Lipoic 600mg 60caps Natures Truth", "foto": "img/catalogo/f17.jpg"},
+    {"nombre": "Andean Deflam 100 Caps Piruw", "foto": "img/catalogo/f18.jpg"},
+    {"nombre": "Fit Alfajor Poder Fit Monster", "foto": "img/catalogo/f19.jpg"},
+    {"nombre": "Creatina 1.1Kg P out", "foto": "img/catalogo/f20.jpg"},
+    {"nombre": "Creatina Maca Negra 500gr Demolitor", "foto": "img/catalogo/f21.jpg"},
+    {"nombre": "Ashwagandha 90caps Natures Truth", "foto": "img/catalogo/f22.jpg"},
+    {"nombre": "Fish oil 2000mg Lemon Flavor 250cap", "foto": "img/catalogo/f23.jpg"},
+    {"nombre": "Shadowhey Isolate 2kg Dorian Yates", "foto": "img/catalogo/f24.jpg"},
+    {"nombre": "Prime Whey Pure Protein 2Lb QNT", "foto": "img/catalogo/f25.jpg"},
+    {"nombre": "Gold Ievrolean Kevin Levrone", "foto": "img/catalogo/f26.jpg"},
+    {"nombre": "Energel Quick Boost QNT", "foto": "img/catalogo/f27.jpg"},
+    {"nombre": "Monster Test Angry Supplements 120caps", "foto": "img/catalogo/f28.jpg"},
+    {"nombre": "Body Fuel Energy Drink Lata", "foto": "img/catalogo/f29.jpg"},
+    {"nombre": "Jugo Natural 500ml Sersen Natural", "foto": "img/catalogo/f30.jpg"},
+    {"nombre": "Hidrolyzed Whey Protein Isolate 2 LBS", "foto": "img/catalogo/f31.jpg"},
+    {"nombre": "Creatina 250gr P out", "foto": "img/catalogo/f32.jpg"},
+    {"nombre": "Isolate For Her 2.2lb Muscleen", "foto": "img/catalogo/f33.jpg"},
+    {"nombre": "Alpha TX9 Fruit Punch 30 Serv Kevin Levrone", "foto": "img/catalogo/f34.jpg"},
+    {"nombre": "Pack Crossmax Creatina 300gr Dorian Yates", "foto": "img/catalogo/f35.jpg"},
+    {"nombre": "Natural Omega 3 1000mg 200cap Alaska", "foto": "img/catalogo/f36.jpg"},
+    {"nombre": "Alphamine Raspberry Lemonade 225 Gr", "foto": "img/catalogo/f37.jpg"},
+    {"nombre": "Melatonin 1mg 90 caps Lab Nutrition", "foto": "img/catalogo/f38.jpg"},
+    {"nombre": "Barra Protein Crunchy QNT", "foto": "img/catalogo/f39.jpg"},
+    {"nombre": "Vitamina B-12 1000mg 220Cap Natures Truth", "foto": "img/catalogo/f40.jpg"},
+    {"nombre": "Isolate 1000 Hidrolizada 2.3kg P out", "foto": "img/catalogo/f41.jpg"},
+    {"nombre": "Lata C4 Energy", "foto": "img/catalogo/f42.jpg"},
+    {"nombre": "Multivitamin Gummies Natures Truth", "foto": "img/catalogo/f43.jpg"},
+    {"nombre": "Protein Shake 330ml QNT", "foto": "img/catalogo/f44.jpg"},
+    {"nombre": "Pan Proteico Crisma", "foto": "img/catalogo/f45.jpg"},
+    {"nombre": "Eaa 62 Serv Kevin Levrone", "foto": "img/catalogo/f46.jpg"},
+    {"nombre": "Vitamina E 1000IU 60Cap Natures Truth", "foto": "img/catalogo/f47.jpg"},
+    {"nombre": "Calcio Magnesio Zinc 90caps Natures Truth", "foto": "img/catalogo/f48.jpg"},
+    {"nombre": "Creatina applied nutrition 500g", "foto": "img/catalogo/f49.jpg"},
+    {"nombre": "Creatina 500Gr P out", "foto": "img/catalogo/f50.jpg"},
+    {"nombre": "Hydrowhey Isolate 2.43lb Supreme Nutrition", "foto": "img/catalogo/f51.jpg"}
+  ];
+
+  function normalizar(s){
+    return String(s || '').toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9 ]/g, ' ')
+      .replace(/\s+/g, ' ').trim();
+  }
+
+  var FOTOS_NORMALIZADAS = FOTOS_CATALOGO.map(function(f){
+    return {tokens: normalizar(f.nombre).split(' ').filter(function(t){ return t.length > 1; }), foto: f.foto};
+  });
+
+  function fotoLocalPara(nombreProducto){
+    var tokensProducto = normalizar(nombreProducto).split(' ').filter(function(t){ return t.length > 1; });
+    if (!tokensProducto.length) return null;
+    var mejor = null, mejorPuntaje = 0;
+    FOTOS_NORMALIZADAS.forEach(function(entry){
+      var coincidencias = entry.tokens.filter(function(t){ return tokensProducto.indexOf(t) !== -1; }).length;
+      var base = Math.min(entry.tokens.length, tokensProducto.length);
+      var puntaje = base ? coincidencias / base : 0;
+      if (puntaje > mejorPuntaje){ mejorPuntaje = puntaje; mejor = entry.foto; }
+    });
+    return mejorPuntaje >= 0.6 ? mejor : null;
+  }
+
   function render(){
     var host = document.getElementById('productGroups');
     var sede = state.sedeActiva;
@@ -405,8 +486,9 @@
       var rows = group.items.map(function(p){
         var s = stockLine((p.stock || {})[sede]);
         var desc = [p.marca, p.desc].filter(Boolean).join('. ');
-        var thumb = p.foto
-          ? '<img class="prow-thumb" src="'+esc(p.foto)+'" alt="" loading="lazy">'
+        var fotoMostrar = p.foto || fotoLocalPara(p.nombre);
+        var thumb = fotoMostrar
+          ? '<img class="prow-thumb" src="'+esc(fotoMostrar)+'" alt="" loading="lazy">'
           : '<div class="prow-thumb placeholder"><i class="ph ph-package"></i></div>';
         return '<div class="prow">' + thumb +
           '<div class="prow-main"><div class="prow-name">'+esc(p.nombre)+'</div><div class="prow-desc">'+esc(desc)+'</div></div>' +
