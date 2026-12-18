@@ -32,7 +32,7 @@ router.get('/:ruc', (req, res) => {
     const sedes = db.prepare('SELECT id, nombre FROM sucursales WHERE activo = 1 ORDER BY id').all();
 
     const productos = db.prepare(
-      `SELECT id, codigo, nombre, categoria, marca, precio_unitario
+      `SELECT id, codigo, nombre, categoria, marca, precio_unitario, foto_data_url
        FROM products
        WHERE activo = 1 AND tipo = 'producto'
        ORDER BY categoria, nombre`
@@ -60,6 +60,7 @@ router.get('/:ruc', (req, res) => {
         categoria: p.categoria,
         marca: p.marca,
         precio: p.precio_unitario,
+        foto: p.foto_data_url || null,
         stock_por_sede: stockPorProducto.get(p.id) || {},
       })),
     });

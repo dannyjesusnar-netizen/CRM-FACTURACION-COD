@@ -117,11 +117,14 @@
   .group{margin-top:1.6rem;}
   .group + .group{border-top:1px solid var(--line); padding-top:1.6rem;}
   .group-title{font-family:var(--display); font-weight:700; font-size:1.1rem; margin-bottom:.4rem;}
-  .prow{display:flex; align-items:flex-start; justify-content:space-between; gap:1.2rem; padding-block:1rem;}
+  .prow{display:flex; align-items:flex-start; gap:1rem; padding-block:1rem;}
   .prow + .prow{border-top:1px solid color-mix(in srgb, var(--line) 60%, transparent);}
+  .prow-thumb{width:56px; height:56px; border-radius:10px; object-fit:cover; flex:none; background:var(--bg-sunken); border:1px solid var(--line);}
+  .prow-thumb.placeholder{display:grid; place-items:center; color:var(--ink-dim); font-size:1.2rem;}
+  .prow-main{flex:1; min-width:0;}
   .prow-name{font-weight:700; font-size:1.02rem;}
   .prow-desc{color:var(--ink-dim); font-size:.86rem; margin-top:.2rem; max-width:40ch;}
-  .prow-right{text-align:right; flex:none;}
+  .prow-right{text-align:right; flex:none; margin-left:auto;}
   .prow-price{font-family:var(--display); font-weight:800; font-size:1.2rem;}
   .stock-line{display:flex; align-items:center; justify-content:flex-end; gap:.4rem; font-size:.8rem; font-weight:700; margin-top:.35rem;}
   .stock-line::before{content:""; width:.5rem; height:.5rem; border-radius:50%; background:currentColor;}
@@ -352,15 +355,15 @@
   var FALLBACK = {
     sedes: ['Miraflores', 'San Borja'],
     productos: [
-      {nombre:'ABE Pre Workout', categoria:'Pre-entreno y creatina', marca:'Applied Nutrition', desc:'Cafeína + bomba de óxido nítrico.', precio:159.00, stock:{Miraflores:14, 'San Borja':5}},
-      {nombre:'Creatina Monohidratada 800 g', categoria:'Pre-entreno y creatina', marca:'QNT', desc:'Fuerza y potencia.', precio:249.00, stock:{Miraflores:9, 'San Borja':0}},
-      {nombre:'Ghost Legend 30 serv', categoria:'Pre-entreno y creatina', marca:'Ghost', desc:'Pump y enfoque.', precio:229.00, stock:{Miraflores:0, 'San Borja':6}},
-      {nombre:'Iso-Xp 1.8 kg', categoria:'Proteína y recuperación', marca:'Applied Nutrition', desc:'Aislado de absorción rápida.', precio:439.00, stock:{Miraflores:11, 'San Borja':2}},
-      {nombre:'Muscle Whey 5.1 lb', categoria:'Proteína y recuperación', marca:'Muscleen', desc:'Para volumen y recuperación.', precio:280.00, stock:{Miraflores:4, 'San Borja':7}},
-      {nombre:'EAA Fruit Punch 30 serv', categoria:'Proteína y recuperación', marca:'Muscletech', desc:'Aminoácidos esenciales.', precio:189.00, stock:{Miraflores:0, 'San Borja':0}},
-      {nombre:'Multivitamin Gummies', categoria:'Vitaminas y bienestar', marca:'Natures Truth', desc:'En gomitas.', precio:125.00, stock:{Miraflores:23, 'San Borja':16}},
-      {nombre:'Ashwagandha KSM-66 60 caps', categoria:'Vitaminas y bienestar', marca:'Revive', desc:'Manejo del estrés.', precio:159.00, stock:{Miraflores:5, 'San Borja':0}},
-      {nombre:'Omega 3 1000mg 200 caps', categoria:'Vitaminas y bienestar', marca:'Alaska', desc:'Salud cardiovascular.', precio:189.00, stock:{Miraflores:0, 'San Borja':9}}
+      {nombre:'ABE Pre Workout', categoria:'Pre-entreno y creatina', marca:'Applied Nutrition', desc:'Cafeína + bomba de óxido nítrico.', precio:159.00, foto:'img/p15.jpg', stock:{Miraflores:14, 'San Borja':5}},
+      {nombre:'Creatina Monohidratada 800 g', categoria:'Pre-entreno y creatina', marca:'QNT', desc:'Fuerza y potencia.', precio:249.00, foto:'img/p7.jpg', stock:{Miraflores:9, 'San Borja':0}},
+      {nombre:'Ghost Legend 30 serv', categoria:'Pre-entreno y creatina', marca:'Ghost', desc:'Pump y enfoque.', precio:229.00, foto:'img/p4.jpg', stock:{Miraflores:0, 'San Borja':6}},
+      {nombre:'Iso-Xp 1.8 kg', categoria:'Proteína y recuperación', marca:'Applied Nutrition', desc:'Aislado de absorción rápida.', precio:439.00, foto:'img/p3.jpg', stock:{Miraflores:11, 'San Borja':2}},
+      {nombre:'Muscle Whey 5.1 lb', categoria:'Proteína y recuperación', marca:'Muscleen', desc:'Para volumen y recuperación.', precio:280.00, foto:'img/p1.jpg', stock:{Miraflores:4, 'San Borja':7}},
+      {nombre:'EAA Fruit Punch 30 serv', categoria:'Proteína y recuperación', marca:'Muscletech', desc:'Aminoácidos esenciales.', precio:189.00, foto:'img/p13.jpg', stock:{Miraflores:0, 'San Borja':0}},
+      {nombre:'Multivitamin Gummies', categoria:'Vitaminas y bienestar', marca:'Natures Truth', desc:'En gomitas.', precio:125.00, foto:'img/p8.jpg', stock:{Miraflores:23, 'San Borja':16}},
+      {nombre:'Ashwagandha KSM-66 60 caps', categoria:'Vitaminas y bienestar', marca:'Revive', desc:'Manejo del estrés.', precio:159.00, foto:'img/p2.jpg', stock:{Miraflores:5, 'San Borja':0}},
+      {nombre:'Omega 3 1000mg 200 caps', categoria:'Vitaminas y bienestar', marca:'Alaska', desc:'Salud cardiovascular.', precio:189.00, foto:'img/p6.jpg', stock:{Miraflores:0, 'San Borja':9}}
     ]
   };
 
@@ -383,6 +386,12 @@
     return order.map(function(key){ return {title:key, items:groups[key]}; });
   }
 
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
   function render(){
     var host = document.getElementById('productGroups');
     var sede = state.sedeActiva;
@@ -390,12 +399,15 @@
       var rows = group.items.map(function(p){
         var s = stockLine((p.stock || {})[sede]);
         var desc = [p.marca, p.desc].filter(Boolean).join('. ');
-        return '<div class="prow">' +
-          '<div><div class="prow-name">'+p.nombre+'</div><div class="prow-desc">'+desc+'</div></div>' +
+        var thumb = p.foto
+          ? '<img class="prow-thumb" src="'+esc(p.foto)+'" alt="" loading="lazy">'
+          : '<div class="prow-thumb placeholder"><i class="ph ph-package"></i></div>';
+        return '<div class="prow">' + thumb +
+          '<div class="prow-main"><div class="prow-name">'+esc(p.nombre)+'</div><div class="prow-desc">'+esc(desc)+'</div></div>' +
           '<div class="prow-right"><div class="prow-price">S/ '+Number(p.precio).toFixed(2)+'</div><div class="stock-line '+s[0]+'">'+s[1]+'</div></div>' +
         '</div>';
       }).join('');
-      return '<div class="group"><div class="group-title">'+group.title+'</div>'+rows+'</div>';
+      return '<div class="group"><div class="group-title">'+esc(group.title)+'</div>'+rows+'</div>';
     }).join('');
   }
 
@@ -416,7 +428,7 @@
   function buildSwitch(sedes){
     var switchEl = document.getElementById('sedeSwitch');
     switchEl.innerHTML = sedes.map(function(nombre, i){
-      return '<button class="sede-pill" data-sede="'+nombre+'" type="button" aria-pressed="'+(i===0?'true':'false')+'">'+nombre+'</button>';
+      return '<button class="sede-pill" data-sede="'+esc(nombre)+'" type="button" aria-pressed="'+(i===0?'true':'false')+'">'+esc(nombre)+'</button>';
     }).join('');
     switchEl.querySelectorAll('.sede-pill').forEach(function(btn){
       btn.addEventListener('click', function(){ swapSede(btn.dataset.sede); });
@@ -433,7 +445,7 @@
   }
 
   function useFallback(note){
-    setup(FALLBACK.sedes, FALLBACK.productos.map(function(p){ return {nombre:p.nombre, categoria:p.categoria, marca:p.marca, desc:p.desc, precio:p.precio, stock:p.stock}; }), note);
+    setup(FALLBACK.sedes, FALLBACK.productos.map(function(p){ return {nombre:p.nombre, categoria:p.categoria, marca:p.marca, desc:p.desc, precio:p.precio, foto:p.foto, stock:p.stock}; }), note);
   }
 
   function loadCatalogo(){
@@ -448,7 +460,7 @@
         var productos = (data.productos || []).map(function(p){
           var stock = {};
           (data.sedes || []).forEach(function(s){ stock[s.nombre] = (p.stock_por_sede || {})[s.id] || 0; });
-          return {nombre:p.nombre, categoria:p.categoria || 'Catálogo', marca:p.marca, precio:p.precio, stock:stock};
+          return {nombre:p.nombre, categoria:p.categoria || 'Catálogo', marca:p.marca, precio:p.precio, foto:p.foto, stock:stock};
         });
         if (!productos.length) throw new Error('sin productos');
         setup(sedes, productos, 'Conectado a tu inventario real en QORIA (' + (data.nombre_comercio || 'Organic and Fit') + ').');
