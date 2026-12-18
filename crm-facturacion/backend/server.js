@@ -52,6 +52,7 @@ const pagosQrRoutes = require('./routes/pagosQr');
 const qrUnicoRoutes = require('./routes/qrUnico');
 const pagoPublicoRoutes = require('./routes/pagoPublico');
 const dashboardPublicoRoutes = require('./routes/dashboardPublico');
+const catalogoPublicoRoutes = require('./routes/catalogoPublico');
 const metasVentaRoutes = require('./routes/metasVenta');
 const limitesAbonadoRoutes = require('./routes/limitesAbonado');
 const tableroRoutes = require('./routes/tablero');
@@ -141,6 +142,9 @@ app.use('/api/pago-publico', pagoPublicoRoutes);
 // Pública (sin sesión) — el link que se comparte desde el Tablero de
 // Ventas, ver routes/dashboardPublico.js.
 app.use('/api/dashboard-publico', dashboardPublicoRoutes);
+// Pública (sin sesión), solo lectura — catálogo y stock por sede para un
+// sitio web externo, ver routes/catalogoPublico.js.
+app.use('/api/catalogo-publico', catalogoPublicoRoutes);
 
 // panel-central: su API vive en /panel-api (no /api, para no chocar con la
 // de este CRM) y su login/base de datos son completamente independientes
