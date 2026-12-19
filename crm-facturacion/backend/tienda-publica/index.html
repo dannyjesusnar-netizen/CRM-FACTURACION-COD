@@ -69,10 +69,6 @@
     border:clamp(8px,1.6vw,14px) solid var(--green);
   }
   #catalogo, #sedes, #nosotros, footer{position:relative; overflow:hidden;}
-  .float-pic{position:absolute; z-index:0; pointer-events:none; border-radius:14px; overflow:hidden; border:2px solid rgba(255,255,255,.25); box-shadow:0 20px 36px -22px rgba(0,0,0,.6);}
-  .float-pic img{display:block; width:100%; height:100%; object-fit:cover;}
-  @media (prefers-reduced-motion:no-preference){ .float-pic{animation:drift 8s var(--ease-in-out) infinite;} }
-  @media (max-width:1100px){ .float-pic{display:none;} }
   body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top,0px); z-index:70; background:var(--bg);}
   h1,h2,h3{font-family:var(--display); font-weight:800; letter-spacing:-.01em; text-wrap:balance; margin:0;}
   p{margin:0;}
@@ -80,10 +76,6 @@
   ::selection{background:var(--green); color:#fff;}
   .wrap{max-width:1200px; margin-inline:auto; padding-inline:max(20px, env(safe-area-inset-left,0px)) max(20px, env(safe-area-inset-right,0px));}
   .band-inner{padding-block:clamp(2.4rem,5vw,3.8rem);}
-  /* Las fotos decorativas (.float-pic) son position:absolute, así que por
-     defecto el navegador las pinta por encima del contenido estático aunque
-     estén antes en el HTML. Dar a los contenedores de contenido su propio
-     position+z-index los sube por encima de las fotos otra vez. */
   .wrap.band-inner{position:relative; z-index:1;}
   #sedes > .section-head, #sedes > .sedes-grid{position:relative; z-index:1;}
   .eyebrow{font-weight:700; font-size:.74rem; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-dim); margin-bottom:.9rem;}
@@ -383,9 +375,6 @@
   <div class="hero-bg" aria-hidden="true">
     <div class="wash"></div>
   </div>
-  <div class="float-pic" style="top:8%; left:3%; width:110px; height:110px; opacity:.32; transform:rotate(-8deg); animation-duration:9s;"><img src="img/p1.jpg" alt=""></div>
-  <div class="float-pic" style="top:58%; right:4%; width:90px; height:90px; opacity:.4; transform:rotate(6deg); animation-duration:7s; animation-delay:.6s;"><img src="img/p4.jpg" alt=""></div>
-  <div class="float-pic" style="top:5%; right:16%; width:68px; height:68px; opacity:.38; transform:rotate(10deg); animation-duration:8s; animation-delay:1.2s;"><img src="img/p8.jpg" alt=""></div>
   <div class="wrap hero-inner">
     <div class="promo-row reveal">
       <span>Tienda oficial Organic and Fit</span>
@@ -411,10 +400,6 @@
 </section>
 
 <section class="band-sunken" id="catalogo">
-  <div class="float-pic" style="top:6%; left:2%; width:90px; height:90px; opacity:.32; transform:rotate(-6deg); animation-duration:8s;"><img src="img/p5.jpg" alt=""></div>
-  <div class="float-pic" style="top:38%; right:3%; width:100px; height:100px; opacity:.34; transform:rotate(5deg); animation-duration:7.5s; animation-delay:.8s;"><img src="img/p6.jpg" alt=""></div>
-  <div class="float-pic" style="top:70%; left:4%; width:84px; height:84px; opacity:.3; transform:rotate(8deg); animation-duration:9s; animation-delay:1.4s;"><img src="img/p9.jpg" alt=""></div>
-  <div class="float-pic" style="top:88%; right:6%; width:78px; height:78px; opacity:.3; transform:rotate(-7deg); animation-duration:8.5s; animation-delay:.3s;"><img src="img/p7.jpg" alt=""></div>
   <div class="wrap band-inner">
     <div class="section-head reveal">
       <p class="eyebrow">Disponibilidad en tienda</p>
@@ -432,9 +417,6 @@
 </section>
 
 <section class="wrap band-inner" id="sedes">
-  <div class="float-pic" style="top:4%; right:1%; width:92px; height:92px; opacity:.3; transform:rotate(-5deg); animation-duration:8s;"><img src="img/p10.jpg" alt=""></div>
-  <div class="float-pic" style="bottom:4%; left:1%; width:86px; height:86px; opacity:.3; transform:rotate(7deg); animation-duration:7s; animation-delay:1s;"><img src="img/p11.jpg" alt=""></div>
-  <div class="float-pic" style="top:44%; right:2%; width:70px; height:70px; opacity:.26; transform:rotate(4deg); animation-duration:9s; animation-delay:.5s;"><img src="img/p12.jpg" alt=""></div>
   <div class="section-head reveal">
     <p class="eyebrow">Visítanos</p>
     <h2>Dos tiendas en Lima</h2>
@@ -458,9 +440,6 @@
 </section>
 
 <section class="band-sunken" id="nosotros">
-  <div class="float-pic" style="top:8%; left:2%; width:96px; height:96px; opacity:.3; transform:rotate(6deg); animation-duration:8s;"><img src="img/p13.jpg" alt=""></div>
-  <div class="float-pic" style="bottom:6%; right:3%; width:88px; height:88px; opacity:.3; transform:rotate(-6deg); animation-duration:7.5s; animation-delay:.7s;"><img src="img/p14.jpg" alt=""></div>
-  <div class="float-pic" style="top:48%; right:1%; width:74px; height:74px; opacity:.26; transform:rotate(9deg); animation-duration:9s; animation-delay:1.3s;"><img src="img/p2.jpg" alt=""></div>
   <div class="wrap band-inner">
     <p class="eyebrow reveal">Por qué elegirnos</p>
     <p class="philo-lead reveal d1">Lo orgánico y el rendimiento no compiten. Se entrenan juntos.</p>
@@ -487,9 +466,6 @@
 </section>
 
 <footer id="contacto">
-  <div class="float-pic" style="top:10%; left:2%; width:90px; height:90px; opacity:.26; transform:rotate(-5deg); animation-duration:8s;"><img src="img/p15.jpg" alt=""></div>
-  <div class="float-pic" style="top:36%; right:3%; width:80px; height:80px; opacity:.26; transform:rotate(6deg); animation-duration:7s; animation-delay:.9s;"><img src="img/p16.jpg" alt=""></div>
-  <div class="float-pic" style="bottom:4%; left:6%; width:70px; height:70px; opacity:.22; transform:rotate(8deg); animation-duration:9s; animation-delay:1.5s;"><img src="img/p3.jpg" alt=""></div>
   <div class="wrap band-inner">
     <div class="foot-grid">
       <div class="foot-col">
