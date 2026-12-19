@@ -1,7 +1,14 @@
 const express = require('express');
 const db = require('../db');
 const { requireAuth, requireGerencia } = require('../middleware/auth');
-const { MODULOS, ACCIONES_POR_MODULO } = require('../utils/permisos');
+const { MODULOS, ACCIONES_POR_MODULO, moduloHabilitadoParaTenant } = require('../utils/permisos');
+
+// Un módulo que no está habilitado para este tenant (ver
+// moduloHabilitadoParaTenant) ni siquiera debe aparecer como toggle acá —
+// no solo quedar apagado, sino invisible, para no revelar que existe.
+function modulosVisibles() {
+  return MODULOS.filter((m) => moduloHabilitadoParaTenant(m.key));
+}
 
 const router = express.Router();
 router.use(requireAuth);
@@ -19,7 +26,7 @@ function conPermisos(role) {
     accionesPorModulo[f.modulo][f.accion] = !!f.habilitado;
   });
 
-  const permisos = MODULOS.map((m) => {
+  const permisos = modulosVisibles().map((m) => {
     const acciones = (ACCIONES_POR_MODULO[m.key] || []).map((a) => {
       // Sin fila guardada todavía: habilitada por defecto (mismo criterio
       // que tieneAccion()) salvo que la acción declare default:false — hoy
@@ -72,7 +79,7 @@ router.get('/', (req, res) => {
 
 router.get('/modulos', (req, res) => {
   res.json({
-    modulos: MODULOS.map((m) => ({ ...m, acciones: ACCIONES_POR_MODULO[m.key] || [] })),
+    modulos: modulosVisibles().map((m) => ({ ...m, acciones: ACCIONES_POR_MODULO[m.key] || [] })),
     acciones_supervisor: ACCIONES_POR_MODULO.supervisor || [],
   });
 });
