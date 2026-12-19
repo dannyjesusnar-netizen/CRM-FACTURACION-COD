@@ -10,42 +10,66 @@
 <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
 <style>
   /*
-    Verde tornasol de fondo en toda la plataforma + bordes negros: el fondo
-    de toda la página es un verde con brillo "tornasolado" (gradiente que se
-    mueve lento entre tonos de verde, ver @keyframes tornasolFondo), con
+    Negro mate con destellos verdes y blancos + bordes negros: el fondo de
+    toda la página es negro mate (ver el patrón de puntitos en `body`), con
     tarjetas/paneles en blanco y borde negro marcado para que el contenido
-    siga siendo legible encima. Un solo tema fijo (no cambia con el modo
-    claro/oscuro del sistema), a propósito.
+    siga siendo legible encima. Como el texto ahora vive en dos superficies
+    distintas (negro mate directo, o blanco dentro de una tarjeta), --ink/
+    --ink-dim parten en claro (para el negro mate) y se redefinen a oscuro
+    dentro de cualquier superficie blanca/levantada vía `.on-light` (ver más
+    abajo) -- así el resto del CSS no cambia, solo lee la variable correcta
+    según en qué superficie está. Un solo tema fijo, a propósito.
   */
   :root{
-    --bg:#bdf2d4; --bg-sunken:#a3ecc1; --bg-raised:#ffffff;
-    --ink:#0a0a0a; --ink-dim:#3d5248; --line:#0a0a0a;
+    --bg:#0a0a0a; --bg-sunken:#060606; --bg-raised:#ffffff;
+    --ink:#f5f5f0; --ink-dim:#b7bdb8; --line:#0a0a0a;
     --green:#0ea672; --green-2:#8af2ab; --good:#0ea672;
-    --warn:#a4710f; --bad:#c23b2e;
+    --warn:#e0b84a; --bad:#ff7a7a;
     --display:'Plus Jakarta Sans',system-ui,sans-serif;
     --body:'Plus Jakarta Sans',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
-    --shadow:0 24px 50px -28px rgba(0,0,0,.35);
+    --shadow:0 24px 50px -28px rgba(0,0,0,.6);
     --ease-out:cubic-bezier(.23,1,.32,1); --ease-in-out:cubic-bezier(.77,0,.175,1);
+    /* Destellos verdes y blancos reutilizados por cada zona de fondo oscuro
+       (body, hero, bandas "sunken", footer) -- cada una pinta su propio
+       background-color sólido encima de la siguiente, así que el patrón de
+       body solo no bastaba; se repite explícitamente en cada una. */
+    --sparkle:
+      radial-gradient(circle at 60% 15%, rgba(14,166,114,.16), transparent 40%),
+      radial-gradient(circle at 6% 22%, #8af2ab 0 2px, transparent 3px),
+      radial-gradient(circle at 46% 8%, #fff 0 1.5px, transparent 2.5px),
+      radial-gradient(circle at 78% 34%, #0ea672 0 2px, transparent 3px),
+      radial-gradient(circle at 18% 55%, #fff 0 1.5px, transparent 2.5px),
+      radial-gradient(circle at 62% 62%, #8af2ab 0 1.5px, transparent 2.5px),
+      radial-gradient(circle at 92% 72%, #fff 0 2px, transparent 3px),
+      radial-gradient(circle at 34% 88%, #0ea672 0 1.5px, transparent 2.5px),
+      radial-gradient(circle at 8% 95%, #fff 0 1.5px, transparent 2.5px),
+      radial-gradient(circle at 85% 10%, #fff 0 1px, transparent 2px),
+      radial-gradient(circle at 54% 42%, #8af2ab 0 1px, transparent 2px),
+      radial-gradient(circle at 25% 32%, #fff 0 1px, transparent 2px);
+  }
+  /* Toda superficie blanca/levantada (tarjetas, header, panel del carrito,
+     chips, campos) vuelve a leer --ink/--ink-dim en su versión oscura, sin
+     tocar ninguna de las reglas que ya usan esas variables. */
+  .prod-card, .sede-card, .cart-panel, .kicker, .search-box, header,
+  .checkout-note, .confirm-view, .entrega-opt, .sede-switch{
+    --ink:#0a0a0a; --ink-dim:#54534c;
   }
 
   *{box-sizing:border-box;}
   body{
     margin:0; color:var(--ink); font-family:var(--body); line-height:1.55; -webkit-font-smoothing:antialiased; overflow-x:hidden;
-    background:linear-gradient(120deg, #bdf2d4, #8be8b8 22%, #d4f7e2 48%, #8be8b8 74%, #bdf2d4 100%);
-    background-size:320% 320%;
+    background-color:var(--bg); background-image:var(--sparkle);
+    background-repeat:repeat; background-size:620px 620px;
   }
-  @media (prefers-reduced-motion:no-preference){
-    body{animation:tornasolFondo 16s ease-in-out infinite;}
-    @keyframes tornasolFondo{0%{background-position:0% 50%;} 50%{background-position:100% 50%;} 100%{background-position:0% 50%;}}
-  }
-  /* Marco negro fijo alrededor de toda la página, pidiendo "bordes negros en
-     todo el contorno" -- un frame, no solo bordes sueltos por componente. */
+  /* Marco fijo alrededor de toda la página -- sobre un fondo ya negro, un
+     marco negro desaparecería, así que va en verde (sigue siendo "bordes
+     marcados en todo el contorno", solo que visibles contra el negro). */
   body::after{
     content:""; position:fixed; inset:0; z-index:200; pointer-events:none;
-    border:clamp(8px,1.6vw,14px) solid #000;
+    border:clamp(8px,1.6vw,14px) solid var(--green);
   }
   #catalogo, #sedes, #nosotros, footer{position:relative; overflow:hidden;}
-  .float-pic{position:absolute; z-index:0; pointer-events:none; border-radius:14px; overflow:hidden; border:2px solid var(--line); box-shadow:0 20px 36px -22px rgba(0,0,0,.3);}
+  .float-pic{position:absolute; z-index:0; pointer-events:none; border-radius:14px; overflow:hidden; border:2px solid rgba(255,255,255,.25); box-shadow:0 20px 36px -22px rgba(0,0,0,.6);}
   .float-pic img{display:block; width:100%; height:100%; object-fit:cover;}
   @media (prefers-reduced-motion:no-preference){ .float-pic{animation:drift 8s var(--ease-in-out) infinite;} }
   @media (max-width:1100px){ .float-pic{display:none;} }
@@ -75,7 +99,7 @@
   .btn{display:inline-flex; align-items:center; gap:.5rem; border-radius:10px; font-weight:700; font-size:.92rem; padding:.85rem 1.4rem; text-decoration:none; border:1.5px solid transparent; cursor:pointer; transition:transform 150ms var(--ease-out), box-shadow 150ms var(--ease-out), background 150ms var(--ease-out), border-color 150ms var(--ease-out); white-space:nowrap;}
   .btn:active{transform:scale(.97);}
   .btn-solid{background:var(--ink); color:var(--bg); border-color:var(--ink);}
-  .btn-line{background:transparent; border-color:var(--line); color:var(--ink);}
+  .btn-line{background:transparent; border-color:var(--ink-dim); color:var(--ink);}
 
   /* ---------- top bar + header ---------- */
   .announce{background:#000; color:var(--bg); text-align:center; font-size:.74rem; font-weight:600; letter-spacing:.04em; padding:.5rem 1rem; display:flex; align-items:center; justify-content:center; gap:.4rem;}
@@ -87,7 +111,7 @@
   .cat-pills{display:none; gap:.25rem; font-size:.84rem; font-weight:600;}
   @media (min-width:960px){.cat-pills{display:flex;}}
   .cat-pills a{color:var(--ink-dim); text-decoration:none; padding:.5rem .75rem; border-radius:999px; white-space:nowrap; transition:color 150ms var(--ease-out), background 150ms var(--ease-out);}
-  .cat-pills a.is-active{color:var(--bg); background:var(--ink);}
+  .cat-pills a.is-active{color:#fff; background:#0a0a0a;}
   .nav-icons{display:flex; align-items:center; gap:.2rem;}
   .icon-btn{position:relative; width:2.2rem; height:2.2rem; display:grid; place-items:center; border-radius:999px; border:none; background:transparent; color:var(--ink); cursor:pointer; transition:background 150ms var(--ease-out), transform 100ms var(--ease-out);}
   .icon-btn:active{transform:scale(.92);}
@@ -146,7 +170,10 @@
   .confirm-view p{color:var(--ink-dim); font-size:.88rem; margin-top:1rem; max-width:32ch; margin-inline:auto;}
 
   /* ---------- hero ---------- */
-  .hero{position:relative; overflow:clip; background:var(--bg); margin-top:calc(-1 * env(safe-area-inset-top,0px)); color:var(--ink); border-bottom:2px solid var(--line);}
+  .hero{
+    position:relative; overflow:clip; margin-top:calc(-1 * env(safe-area-inset-top,0px)); color:var(--ink); border-bottom:2px solid rgba(255,255,255,.14);
+    background-color:var(--bg); background-image:var(--sparkle); background-repeat:repeat; background-size:620px 620px;
+  }
   .hero-bg{position:absolute; inset:0;}
   .hero-bg .wash{position:absolute; inset:0; background:radial-gradient(120% 90% at 80% 15%, color-mix(in srgb, var(--green) 10%, var(--bg)) 0%, var(--bg) 60%);}
   .hero-bg svg{position:absolute; bottom:-2%; left:0; width:100%; height:58%; opacity:.5;}
@@ -187,17 +214,22 @@
   .hero-sub{max-width:38ch; color:var(--ink); font-weight:600; font-size:1rem; margin-top:1.2rem;}
   .hero-ctas{display:flex; flex-wrap:wrap; gap:.8rem; margin-top:1.6rem;}
   .hero-note{margin-top:1.7rem; font-size:.74rem; color:var(--ink-dim); max-width:46ch;}
-  .product-stage{position:relative; display:flex; justify-content:center; align-items:center; min-height:360px;}
+  .product-stage{position:relative; display:flex; justify-content:center; align-items:center; min-height:360px; overflow:visible;}
   .product-stage svg{width:min(78%,260px); filter:drop-shadow(0 30px 40px rgba(0,0,0,.25));}
+  .therian-img{
+    width:min(115%,560px); max-width:none; height:auto;
+    filter:drop-shadow(0 40px 50px rgba(0,0,0,.3));
+  }
+  @media (max-width:959px){ .therian-img{width:min(85%,380px);} }
 
   /* ---------- catalog ---------- */
-  .band-sunken{background:var(--bg-sunken);}
+  .band-sunken{background-color:var(--bg-sunken); background-image:var(--sparkle); background-repeat:repeat; background-size:620px 620px;}
   .section-head{max-width:56ch; margin-bottom:2rem;}
   .section-head h2{font-size:clamp(1.7rem,3.2vw,2.4rem);}
-  .sede-switch{display:flex; flex-wrap:wrap; gap:.4rem; background:var(--bg-raised); border:1px solid var(--line); border-radius:999px; padding:.3rem; margin-block:1.3rem; width:fit-content; max-width:100%;}
+  .sede-switch{display:flex; flex-wrap:wrap; gap:.4rem; background:var(--bg-raised); border:1px solid var(--line); border-radius:999px; padding:.3rem; margin-block:1.3rem; width:fit-content; max-width:100%; color:var(--ink);}
   .sede-pill{position:relative; z-index:1; border:none; background:transparent; color:var(--ink-dim); font-weight:700; font-size:.88rem; padding:.6rem 1rem; border-radius:999px; cursor:pointer; font-family:var(--body); transition:color 150ms var(--ease-out), background 150ms var(--ease-out), transform 100ms var(--ease-out); white-space:nowrap;}
   .sede-pill:active{transform:scale(.96);}
-  .sede-pill[aria-pressed="true"]{background:var(--ink); color:var(--bg);}
+  .sede-pill[aria-pressed="true"]{background:#0a0a0a; color:#fff;}
   .demo-note{font-size:.78rem; color:var(--ink-dim); margin-bottom:2rem; max-width:52ch;}
 
   .search-box{position:relative; max-width:440px; margin-bottom:2.2rem;}
@@ -225,7 +257,7 @@
   .product-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:1.2rem;}
   .prod-card{
     background:var(--bg-raised); border:1px solid var(--line); border-radius:18px; overflow:hidden;
-    display:flex; flex-direction:column;
+    display:flex; flex-direction:column; color:var(--ink);
     transition:transform 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
   }
   .prod-card:hover{transform:translateY(-6px); box-shadow:0 26px 42px -22px rgba(0,0,0,.35);}
@@ -271,7 +303,7 @@
   /* ---------- sedes ---------- */
   .sedes-grid{display:grid; gap:1.1rem; grid-template-columns:1fr;}
   @media (min-width:800px){.sedes-grid{grid-template-columns:1fr 1fr;}}
-  .sede-card{background:var(--bg-raised); border:1px solid var(--line); border-radius:18px; padding:1.6rem;}
+  .sede-card{background:var(--bg-raised); border:1px solid var(--line); border-radius:18px; padding:1.6rem; color:var(--ink);}
   .sede-card i.pin{font-size:1.6rem; color:var(--green);}
   .sede-card h3{font-size:1.3rem; margin-top:.8rem;}
   .meta-row{display:flex; gap:.55rem; font-size:.9rem; color:var(--ink-dim); margin-top:.7rem; align-items:flex-start;}
@@ -285,18 +317,18 @@
   .philo-main .num, .philo-sub .num{font-family:var(--display); font-weight:800; color:var(--green); font-size:.95rem; display:block; margin-bottom:.4rem;}
   .philo-main h3{font-size:1.4rem;}
   .philo-main p{color:var(--ink-dim); margin-top:.5rem; max-width:42ch;}
-  .philo-rest{display:grid; gap:1.6rem; grid-template-columns:1fr; border-top:1px solid var(--line); padding-top:1.6rem;}
+  .philo-rest{display:grid; gap:1.6rem; grid-template-columns:1fr; border-top:1px solid rgba(255,255,255,.14); padding-top:1.6rem;}
   @media (min-width:760px){.philo-rest{grid-template-columns:1fr 1fr;}}
   .philo-sub h3{font-size:1.1rem;}
   .philo-sub p{color:var(--ink-dim); font-size:.92rem; margin-top:.4rem; max-width:34ch;}
 
   /* ---------- footer ---------- */
-  footer{background:var(--bg-sunken); border-top:1px solid var(--line);}
+  footer{background-color:var(--bg-sunken); background-image:var(--sparkle); background-repeat:repeat; background-size:620px 620px; border-top:1px solid rgba(255,255,255,.14);}
   .foot-grid{display:grid; gap:2rem; grid-template-columns:1.2fr 1fr 1fr;}
   @media (max-width:720px){.foot-grid{grid-template-columns:1fr;}}
   .foot-col h4{font-size:.76rem; text-transform:uppercase; letter-spacing:.08em; color:var(--ink-dim); margin-bottom:.8rem; font-weight:700;}
   .foot-col a{display:block; text-decoration:none; font-size:.92rem; padding-block:.26rem; color:var(--ink); transition:color 150ms var(--ease-out);}
-  .copy-line{border-top:1px solid var(--line); margin-top:2rem; padding-top:1.3rem; font-size:.78rem; color:var(--ink-dim); display:flex; flex-wrap:wrap; gap:.6rem; justify-content:space-between;}
+  .copy-line{border-top:1px solid rgba(255,255,255,.14); margin-top:2rem; padding-top:1.3rem; font-size:.78rem; color:var(--ink-dim); display:flex; flex-wrap:wrap; gap:.6rem; justify-content:space-between;}
 
   /* decorative hover only for devices that truly hover, so taps on touch screens
      never get stuck in a false "hover" state */
@@ -356,25 +388,7 @@
         <p class="hero-note reveal d3">Sitio de demostración: catálogo, stock y sedes son datos de ejemplo. En tu sitio real se conectan a tu inventario en QORIA.</p>
       </div>
       <div class="product-stage reveal d2">
-        <svg class="drift" viewBox="0 0 220 300" fill="none" aria-hidden="true">
-          <path d="M60 36c0-10 8-18 18-18h64c10 0 18 8 18 18v18H60V36Z" fill="#0a0a0a" stroke="#000" stroke-width="2"/>
-          <rect x="56" y="54" width="108" height="214" rx="14" fill="url(#jarBody)" stroke="#000" stroke-width="2.5"/>
-          <rect x="56" y="54" width="108" height="214" rx="14" fill="url(#jarShine)" opacity=".5"/>
-          <rect x="70" y="118" width="80" height="96" rx="6" fill="#f6f5f0" stroke="#000" stroke-width="1.5"/>
-          <text x="110" y="150" text-anchor="middle" fill="#0a0a0a" font-family="Plus Jakarta Sans, sans-serif" font-weight="800" font-size="16">ISO-XP</text>
-          <text x="110" y="172" text-anchor="middle" fill="#0ea672" font-family="Plus Jakarta Sans, sans-serif" font-weight="700" font-size="10" letter-spacing="2">WHEY ISOLATE</text>
-          <text x="110" y="188" text-anchor="middle" fill="#54534c" font-family="Plus Jakarta Sans, sans-serif" font-size="8">1.8 KG / CHOCOLATE</text>
-          <defs>
-            <linearGradient id="jarBody" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#1c1c1c"/>
-              <stop offset="1" stop-color="#000000"/>
-            </linearGradient>
-            <linearGradient id="jarShine" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0" stop-color="#8af2ab33"/>
-              <stop offset=".4" stop-color="#8af2ab00"/>
-            </linearGradient>
-          </defs>
-        </svg>
+        <img class="drift therian-img" src="img/therian-hero.webp" alt="Mascota Organic and Fit sosteniendo proteína">
       </div>
     </div>
   </div>
