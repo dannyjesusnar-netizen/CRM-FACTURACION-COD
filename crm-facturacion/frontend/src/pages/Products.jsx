@@ -259,15 +259,37 @@ export default function Products() {
     }
   }
 
+  // Recorta la foto al cuadrado central (igual sea vertical, horizontal o ya
+  // cuadrada) y la reduce a como mucho 640x640, antes de guardarla — así
+  // queda bien cuadrada donde se muestre (no solo en el preview de 64x64 de
+  // este formulario, que antes "cuadraba" la imagen solo con CSS).
   function handleFotoChange(e) {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 900 * 1024) {
-      toast.error('La foto es muy pesada. Usa una de menos de 900KB.');
-      return;
-    }
     const reader = new FileReader();
-    reader.onload = () => setForm((f) => ({ ...f, foto_data_url: reader.result }));
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const lado = Math.min(img.width, img.height);
+        const sx = (img.width - lado) / 2;
+        const sy = (img.height - lado) / 2;
+        const destino = Math.min(lado, 640);
+        const canvas = document.createElement('canvas');
+        canvas.width = destino;
+        canvas.height = destino;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, sx, sy, lado, lado, 0, 0, destino, destino);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+        if (dataUrl.length > 900 * 1024) {
+          toast.error('La foto sigue siendo muy pesada después de recortarla. Prueba con otra imagen.');
+          return;
+        }
+        setForm((f) => ({ ...f, foto_data_url: dataUrl }));
+      };
+      img.onerror = () => toast.error('No se pudo leer esa imagen.');
+      img.src = reader.result;
+    };
+    reader.onerror = () => toast.error('No se pudo leer ese archivo.');
     reader.readAsDataURL(file);
   }
 
@@ -537,33 +559,34 @@ export default function Products() {
               </button>
             </div>
             <form onSubmit={handleSubmit}>
-              {esRestaurante && (
-                <div className="form-row">
-                  <div>
-                    <label>Foto del plato</label>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                      <div className="producto-foto-preview">
-                        {form.foto_data_url ? (
-                          <img src={form.foto_data_url} alt={form.nombre || 'Producto'} />
-                        ) : (
-                          <span className="producto-foto-preview-vacia">🍽️</span>
-                        )}
-                      </div>
-                      <div>
-                        <label className="btn-secondary" style={{ width: 'auto', display: 'inline-block', cursor: 'pointer' }}>
-                          {form.foto_data_url ? 'Cambiar foto' : 'Subir foto'}
-                          <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleFotoChange} style={{ display: 'none' }} />
-                        </label>
-                        {form.foto_data_url && (
-                          <button type="button" className="btn-link danger" style={{ marginLeft: 10 }} onClick={() => setForm({ ...form, foto_data_url: '' })}>
-                            Quitar
-                          </button>
-                        )}
-                      </div>
+              <div className="form-row">
+                <div>
+                  <label>{esRestaurante ? 'Foto del plato' : 'Foto del producto'}</label>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <div className="producto-foto-preview">
+                      {form.foto_data_url ? (
+                        <img src={form.foto_data_url} alt={form.nombre || 'Producto'} />
+                      ) : (
+                        <span className="producto-foto-preview-vacia">{esRestaurante ? '🍽️' : '📦'}</span>
+                      )}
+                    </div>
+                    <div>
+                      <label className="btn-secondary" style={{ width: 'auto', display: 'inline-block', cursor: 'pointer' }}>
+                        {form.foto_data_url ? 'Cambiar foto' : 'Subir foto'}
+                        <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleFotoChange} style={{ display: 'none' }} />
+                      </label>
+                      {form.foto_data_url && (
+                        <button type="button" className="btn-link danger" style={{ marginLeft: 10 }} onClick={() => setForm({ ...form, foto_data_url: '' })}>
+                          Quitar
+                        </button>
+                      )}
+                      <p style={{ margin: '6px 0 0', fontSize: 12, color: 'var(--ink-muted)' }}>
+                        Se recorta al centro en cuadrado automáticamente.
+                      </p>
                     </div>
                   </div>
                 </div>
-              )}
+              </div>
               <div className="form-row">
                 <div>
                   <label>Código producto</label>

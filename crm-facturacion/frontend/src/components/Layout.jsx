@@ -10,7 +10,7 @@ import OdinWidget from './OdinWidget';
 import {
   TrendingUp, ShoppingCart, Bike, Wallet, Users, ClipboardList, FileText,
   Moon, Sun, Settings, ChevronDown, Phone, Lock, BarChart3, LogOut,
-  CreditCard, Smartphone,
+  CreditCard, Smartphone, PackageCheck,
 } from 'lucide-react';
 import { canInstallPwa, isIosDevice, isRunningStandalone, promptPwaInstall, subscribePwaInstall } from '../utils/pwaInstall';
 
@@ -63,6 +63,7 @@ const SUBNAV_ITEMS = [
   { to: '/compras', label: 'Compras', Icon: ShoppingCart, active: true, modulo: 'compras' },
   { to: '/productos', label: 'Inventario', Icon: Bike, active: true, modulo: 'inventario' },
   { to: '/caja', label: 'Caja y bancos', Icon: Wallet, active: true, modulo: 'caja' },
+  { to: '/pedidos-online', label: 'Pedidos Online', Icon: PackageCheck, active: true, modulo: 'pedidos_online' },
   { to: '/clientes', label: 'Personas', Icon: Users, active: true, modulo: 'clientes' },
   { to: '/planilla', label: 'Planillas', Icon: ClipboardList, active: true, modulo: 'caja' },
   { to: '/reportes', label: 'Reportes', Icon: FileText, active: true, modulo: 'reportes' },

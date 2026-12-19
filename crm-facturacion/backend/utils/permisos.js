@@ -14,6 +14,7 @@ const MODULOS = [
   { key: 'caja', label: 'Caja y Bancos' },
   { key: 'reportes', label: 'Reportes' },
   { key: 'configuracion', label: 'Configuración' },
+  { key: 'pedidos_online', label: 'Pedidos Online' },
 ];
 
 // Acciones específicas dentro de cada módulo. Cuando un rol tiene el módulo
