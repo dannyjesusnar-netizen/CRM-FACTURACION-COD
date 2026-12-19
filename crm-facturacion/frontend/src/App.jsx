@@ -20,6 +20,7 @@ import CargarGuiaFoto from './pages/CargarGuiaFoto';
 import RegistrarMovimiento from './pages/RegistrarMovimiento';
 import ConstanciaMovimiento from './pages/ConstanciaMovimiento';
 import Lotes from './pages/Lotes';
+import PedidosOnline from './pages/PedidosOnline';
 import Caja from './pages/Caja';
 import MiCierreCaja from './pages/MiCierreCaja';
 import Planilla from './pages/Planilla';
@@ -87,6 +88,7 @@ export default function App() {
             <Route path="/movimientos/registrar" element={<RequirePermiso modulo="inventario"><RegistrarMovimiento /></RequirePermiso>} />
             <Route path="/movimientos/constancia" element={<RequirePermiso modulo="inventario"><ConstanciaMovimiento /></RequirePermiso>} />
             <Route path="/lotes" element={<RequirePermiso modulo="inventario"><Lotes /></RequirePermiso>} />
+            <Route path="/pedidos-online" element={<RequirePermiso modulo="pedidos_online"><PedidosOnline /></RequirePermiso>} />
             <Route path="/caja" element={<RequirePermiso modulo="caja"><Caja /></RequirePermiso>} />
             <Route path="/caja/mi-cierre" element={<RequirePermiso modulo="caja"><MiCierreCaja /></RequirePermiso>} />
             <Route path="/planilla" element={<RequirePermiso modulo="caja"><Planilla /></RequirePermiso>} />

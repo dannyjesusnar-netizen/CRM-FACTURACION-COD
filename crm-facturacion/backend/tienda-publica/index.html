@@ -88,8 +88,61 @@
   .cat-pills a{color:#b9c1ca; text-decoration:none; padding:.5rem .75rem; border-radius:999px; white-space:nowrap; transition:color 150ms var(--ease-out), background 150ms var(--ease-out);}
   .cat-pills a.is-active{color:#101620; background:#fff;}
   .nav-icons{display:flex; align-items:center; gap:.2rem;}
-  .icon-btn{width:2.2rem; height:2.2rem; display:grid; place-items:center; border-radius:999px; border:none; background:transparent; color:#fff; cursor:pointer; transition:background 150ms var(--ease-out), transform 100ms var(--ease-out);}
+  .icon-btn{position:relative; width:2.2rem; height:2.2rem; display:grid; place-items:center; border-radius:999px; border:none; background:transparent; color:#fff; cursor:pointer; transition:background 150ms var(--ease-out), transform 100ms var(--ease-out);}
   .icon-btn:active{transform:scale(.92);}
+  .cart-count{
+    position:absolute; top:-.1rem; right:-.1rem; min-width:1.15rem; height:1.15rem; padding:0 .25rem; border-radius:999px;
+    background:var(--blue); color:#fff; font-size:.62rem; font-weight:800; display:none; place-items:center; line-height:1;
+  }
+  .cart-count.show{display:grid;}
+
+  /* ---------- carrito / checkout ---------- */
+  .cart-overlay{position:fixed; inset:0; background:rgba(5,7,9,.55); z-index:90; opacity:0; pointer-events:none; transition:opacity 200ms var(--ease-out);}
+  .cart-overlay.is-open{opacity:1; pointer-events:auto;}
+  .cart-panel{
+    position:fixed; top:0; right:0; height:100%; width:min(420px,100%); background:var(--bg-raised); z-index:91;
+    display:flex; flex-direction:column; transform:translateX(100%); transition:transform 260ms var(--ease-out);
+    box-shadow:-20px 0 50px -20px rgba(0,0,0,.5); color:var(--ink);
+  }
+  .cart-panel.is-open{transform:translateX(0);}
+  .cart-head{display:flex; align-items:center; justify-content:space-between; padding:1.2rem 1.3rem; border-bottom:1px solid var(--line);}
+  .cart-head h3{font-family:var(--display); font-size:1.1rem; font-weight:800;}
+  .cart-close{width:2.1rem; height:2.1rem; display:grid; place-items:center; border-radius:999px; border:none; background:var(--bg-sunken); color:var(--ink); cursor:pointer;}
+  .cart-body{flex:1; overflow-y:auto; padding:1.1rem 1.3rem;}
+  .cart-empty{color:var(--ink-dim); font-size:.92rem; text-align:center; padding:3rem 0;}
+  .cart-item{display:flex; gap:.8rem; padding:.9rem 0; border-bottom:1px solid var(--line);}
+  .cart-item img, .cart-item .ph{width:3.4rem; height:3.4rem; border-radius:10px; object-fit:cover; background:var(--bg-sunken);}
+  .cart-item .ph{display:grid; place-items:center; color:var(--ink-dim); font-size:1.3rem;}
+  .cart-item-info{flex:1; min-width:0;}
+  .cart-item-name{font-weight:700; font-size:.88rem; line-height:1.3;}
+  .cart-item-price{color:var(--ink-dim); font-size:.8rem; margin-top:.2rem;}
+  .qty-row{display:flex; align-items:center; gap:.5rem; margin-top:.5rem;}
+  .qty-btn{width:1.6rem; height:1.6rem; border-radius:999px; border:1px solid var(--line); background:transparent; color:var(--ink); cursor:pointer; font-weight:700;}
+  .qty-btn:active{transform:scale(.92);}
+  .qty-val{font-weight:700; font-size:.88rem; min-width:1.4rem; text-align:center;}
+  .cart-item-remove{background:none; border:none; color:var(--ink-dim); cursor:pointer; font-size:1rem; align-self:flex-start;}
+  @media (hover:hover) and (pointer:fine){ .cart-item-remove:hover{color:var(--bad);} }
+  .cart-foot{padding:1.1rem 1.3rem; border-top:1px solid var(--line);}
+  .cart-total-row{display:flex; justify-content:space-between; font-weight:800; font-size:1.05rem; margin-bottom:.9rem;}
+  .cart-foot .btn{width:100%; justify-content:center;}
+
+  .checkout-field{margin-bottom:1rem;}
+  .checkout-field label{display:block; font-size:.8rem; font-weight:700; color:var(--ink-dim); margin-bottom:.4rem;}
+  .checkout-field input, .checkout-field textarea{
+    width:100%; background:var(--bg-sunken); border:1px solid var(--line); border-radius:10px; color:var(--ink);
+    font-family:var(--body); font-size:.92rem; padding:.7rem .85rem;
+  }
+  .checkout-field input:focus, .checkout-field textarea:focus{outline:none; border-color:var(--blue);}
+  .entrega-opts{display:flex; gap:.5rem; margin-bottom:1rem;}
+  .entrega-opt{flex:1; text-align:center; padding:.7rem; border-radius:10px; border:1px solid var(--line); cursor:pointer; font-size:.84rem; font-weight:700; color:var(--ink-dim);}
+  .entrega-opt.is-active{border-color:var(--blue); color:var(--ink); background:color-mix(in srgb, var(--blue) 12%, transparent);}
+  .checkout-note{font-size:.78rem; color:var(--ink-dim); margin-bottom:1rem; display:flex; gap:.5rem; align-items:flex-start; background:var(--bg-sunken); padding:.75rem .9rem; border-radius:10px;}
+  .checkout-error{color:var(--bad); font-size:.84rem; margin-bottom:1rem;}
+  .confirm-view{text-align:center; padding:2rem 0;}
+  .confirm-view i{font-size:3rem; color:var(--good);}
+  .confirm-view h3{margin-top:1rem; font-size:1.2rem;}
+  .confirm-view .codigo{font-family:var(--display); font-weight:800; font-size:1.4rem; color:var(--blue); margin-top:.6rem;}
+  .confirm-view p{color:var(--ink-dim); font-size:.88rem; margin-top:1rem; max-width:32ch; margin-inline:auto;}
 
   /* ---------- hero ---------- */
   .hero{position:relative; overflow:clip; background:#11161c; margin-top:calc(-1 * env(safe-area-inset-top,0px)); color:#fff;}
@@ -120,6 +173,28 @@
   .sede-pill:active{transform:scale(.96);}
   .sede-pill[aria-pressed="true"]{background:#fff; color:#101620;}
   .demo-note{font-size:.78rem; color:var(--ink-dim); margin-bottom:2rem; max-width:52ch;}
+
+  .search-box{position:relative; max-width:440px; margin-bottom:2.2rem;}
+  .search-box i{position:absolute; left:1rem; top:50%; transform:translateY(-50%); color:var(--ink-dim); font-size:1.05rem;}
+  .search-box input{
+    width:100%; background:var(--bg-raised); border:1px solid var(--line); border-radius:999px; color:var(--ink);
+    font-family:var(--body); font-size:.92rem; font-weight:600; padding:.85rem 1rem .85rem 2.6rem;
+    transition:border-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
+  }
+  .search-box input::placeholder{color:var(--ink-dim); font-weight:500;}
+  .search-box input:focus{outline:none; border-color:var(--blue); box-shadow:0 0 0 3px color-mix(in srgb, var(--blue) 25%, transparent);}
+  .search-box .clear-btn{
+    position:absolute; right:.5rem; top:50%; transform:translateY(-50%); width:1.9rem; height:1.9rem;
+    display:none; place-items:center; border:none; border-radius:999px; background:transparent; color:var(--ink-dim); cursor:pointer;
+  }
+  .search-box.has-value .clear-btn{display:grid;}
+  @media (hover:hover) and (pointer:fine){ .search-box .clear-btn:hover{background:rgba(255,255,255,.08); color:var(--ink);} }
+
+  .cat-section{margin-bottom:2.6rem;}
+  .cat-section-head{display:flex; align-items:baseline; justify-content:space-between; gap:1rem; margin-bottom:1.1rem;}
+  .cat-section-head h3{font-family:var(--display); font-weight:800; font-size:1.2rem;}
+  .cat-section-head .tag{font-size:.7rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-dim);}
+  .search-empty{color:var(--ink-dim); font-size:.92rem; padding:2rem 0;}
 
   .product-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:1.2rem;}
   .prod-card{
@@ -158,11 +233,13 @@
   .prod-foot{display:flex; align-items:center; justify-content:space-between; gap:.6rem; margin-top:auto; padding-top:.9rem;}
   .prod-price{font-family:var(--display); font-weight:800; font-size:1.18rem;}
   .prod-cta{
+    display:inline-flex; align-items:center; gap:.35rem;
     background:var(--accent); color:#fff; border:none; border-radius:999px; padding:.55rem 1rem;
     font-weight:700; font-size:.78rem; cursor:pointer; white-space:nowrap;
     transition:transform 150ms var(--ease-out), filter 150ms var(--ease-out);
   }
   .prod-cta:active{transform:scale(.95);}
+  .prod-cta:disabled{background:var(--bg-sunken); color:var(--ink-dim); cursor:not-allowed; border:1px solid var(--line);}
   @media (hover:hover) and (pointer:fine){ .prod-cta:hover{filter:brightness(1.1);} }
 
   /* ---------- sedes ---------- */
@@ -224,7 +301,7 @@
     <div class="nav-icons">
       <button class="icon-btn" type="button" aria-label="Buscar"><i class="ph ph-magnifying-glass"></i></button>
       <button class="icon-btn" type="button" aria-label="Cuenta"><i class="ph ph-user"></i></button>
-      <button class="icon-btn" type="button" aria-label="Carrito"><i class="ph ph-shopping-bag"></i></button>
+      <button class="icon-btn" type="button" aria-label="Carrito" id="cartBtn"><i class="ph ph-shopping-bag"></i><span class="cart-count" id="cartCount">0</span></button>
     </div>
   </div>
 </header>
@@ -249,7 +326,7 @@
       <div>
         <span class="kicker reveal d1"><i class="ph ph-seal-check"></i>Stock verificado por sede</span>
         <h1 class="reveal d1">Entrena<br>para<br><span class="last">rendir.</span></h1>
-        <p class="hero-sub reveal d2">Las marcas que ya conoces (Applied Nutrition, QNT, Muscletech y más) con disponibilidad real en Miraflores y San Borja.</p>
+        <p class="hero-sub reveal d2">Las marcas que ya conoces (Applied Nutrition, QNT, Muscletech y más) con disponibilidad real en <span id="heroSedesTxt">tus sedes</span>.</p>
         <div class="hero-ctas reveal d3">
           <a class="btn btn-solid" href="#catalogo">Encuentra tu stack <i class="ph ph-arrow-right"></i></a>
           <a class="btn btn-line" href="#catalogo">Ver productos</a>
@@ -293,7 +370,12 @@
     </div>
     <div class="sede-switch" role="group" aria-label="Elegir sede" id="sedeSwitch"></div>
     <p class="demo-note" id="demoNote">Conectando con tu inventario en QORIA…</p>
-    <div id="productGroups" class="product-grid"></div>
+    <div class="search-box" id="searchBox">
+      <i class="ph ph-magnifying-glass"></i>
+      <input type="search" id="searchInput" placeholder="Busca por nombre o marca (ej. creatina, QNT)…" autocomplete="off">
+      <button type="button" class="clear-btn" id="searchClear" aria-label="Limpiar búsqueda"><i class="ph ph-x"></i></button>
+    </div>
+    <div id="productGroups"></div>
   </div>
 </section>
 
@@ -380,6 +462,16 @@
   </div>
 </footer>
 
+<div class="cart-overlay" id="cartOverlay"></div>
+<aside class="cart-panel" id="cartPanel" aria-label="Carrito de compras">
+  <div class="cart-head">
+    <h3 id="cartPanelTitle">Tu carrito</h3>
+    <button class="cart-close" type="button" id="cartCloseBtn" aria-label="Cerrar"><i class="ph ph-x"></i></button>
+  </div>
+  <div class="cart-body" id="cartBody"></div>
+  <div class="cart-foot" id="cartFoot"></div>
+</aside>
+
 <script>
 (function(){
   var ORGANIC_AND_FIT_RUC = '20608246399';
@@ -402,7 +494,11 @@
     ]
   };
 
-  var state = {sedes:[], productos:[], sedeActiva:null};
+  var state = {
+    sedes:[], productos:[], sedeActiva:null, query:'', sedePorNombre:{},
+    carrito:[], vista:'carrito', tipoEntrega:'recojo', checkoutForm:{nombre:'', telefono:'', direccion:''},
+    checkoutError:'', enviando:false,
+  };
 
   function stockLine(qty){
     qty = qty || 0;
@@ -527,31 +623,82 @@
     return 'hsl(' + hue + ', 62%, 40%)';
   }
 
-  function render(){
+  var DESTACADOS_POR_CATEGORIA = 4;
+
+  function stockDisponible(p, sede){
+    return Math.max(0, Math.floor(Number((p.stock || {})[sede]) || 0));
+  }
+
+  function tarjetaProducto(p, sede){
+    var s = stockLine((p.stock || {})[sede]);
+    var fotoMostrar = p.foto || fotoLocalPara(p.nombre);
+    var color = colorParaCategoria(p.categoria);
+    var media = fotoMostrar
+      ? '<img class="prod-img" src="'+esc(fotoMostrar)+'" alt="" loading="lazy">'
+      : '<div class="prod-img placeholder"><i class="ph ph-package"></i></div>';
+    var agotado = stockDisponible(p, sede) <= 0;
+    var boton = agotado
+      ? '<button type="button" class="prod-cta" disabled><i class="ph ph-x-circle"></i> Agotado</button>'
+      : '<button type="button" class="prod-cta" data-codigo="'+esc(p.codigo)+'"><i class="ph ph-shopping-bag-open"></i> Agregar</button>';
+    return '<div class="prod-card" style="--accent:'+color+'">' +
+      '<div class="prod-media">' + media +
+        '<span class="prod-cat-chip">'+esc(p.categoria || 'Catálogo')+'</span>' +
+        '<span class="prod-stock-chip '+s[0]+'">'+s[1]+'</span>' +
+      '</div>' +
+      '<div class="prod-body">' +
+        '<div class="prod-name">'+esc(p.nombre)+'</div>' +
+        (p.marca ? '<div class="prod-brand">'+esc(p.marca)+'</div>' : '') +
+        '<div class="prod-foot">' +
+          '<span class="prod-price">S/ '+Number(p.precio).toFixed(2)+'</span>' +
+          boton +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function agruparPorCategoria(productos){
+    var orden = [], grupos = {};
+    productos.forEach(function(p){
+      var cat = p.categoria || 'Catálogo';
+      if (!grupos[cat]){ grupos[cat] = []; orden.push(cat); }
+      grupos[cat].push(p);
+    });
+    return orden.map(function(cat){ return {categoria: cat, productos: grupos[cat]}; });
+  }
+
+  function renderDestacados(){
     var host = document.getElementById('productGroups');
     var sede = state.sedeActiva;
-    host.innerHTML = state.productos.map(function(p){
-      var s = stockLine((p.stock || {})[sede]);
-      var fotoMostrar = p.foto || fotoLocalPara(p.nombre);
-      var color = colorParaCategoria(p.categoria);
-      var media = fotoMostrar
-        ? '<img class="prod-img" src="'+esc(fotoMostrar)+'" alt="" loading="lazy">'
-        : '<div class="prod-img placeholder"><i class="ph ph-package"></i></div>';
-      return '<div class="prod-card" style="--accent:'+color+'">' +
-        '<div class="prod-media">' + media +
-          '<span class="prod-cat-chip">'+esc(p.categoria || 'Catálogo')+'</span>' +
-          '<span class="prod-stock-chip '+s[0]+'">'+s[1]+'</span>' +
-        '</div>' +
-        '<div class="prod-body">' +
-          '<div class="prod-name">'+esc(p.nombre)+'</div>' +
-          (p.marca ? '<div class="prod-brand">'+esc(p.marca)+'</div>' : '') +
-          '<div class="prod-foot">' +
-            '<span class="prod-price">S/ '+Number(p.precio).toFixed(2)+'</span>' +
-            '<button type="button" class="prod-cta">Ver en tienda</button>' +
-          '</div>' +
-        '</div>' +
+    var grupos = agruparPorCategoria(state.productos);
+    host.innerHTML = grupos.map(function(g){
+      var top = g.productos.slice().sort(function(a, b){
+        return (b.vendidos || 0) - (a.vendidos || 0) || a.nombre.localeCompare(b.nombre);
+      }).slice(0, DESTACADOS_POR_CATEGORIA);
+      return '<div class="cat-section">' +
+        '<div class="cat-section-head"><h3>'+esc(g.categoria)+'</h3><span class="tag">Lo más vendido</span></div>' +
+        '<div class="product-grid">' + top.map(function(p){ return tarjetaProducto(p, sede); }).join('') + '</div>' +
       '</div>';
     }).join('');
+  }
+
+  function renderBusqueda(query){
+    var host = document.getElementById('productGroups');
+    var sede = state.sedeActiva;
+    var tokens = normalizar(query).split(' ').filter(function(t){ return t.length > 0; });
+    var resultados = state.productos.filter(function(p){
+      var texto = normalizar(p.nombre + ' ' + (p.marca || '') + ' ' + (p.categoria || ''));
+      return tokens.every(function(t){ return texto.indexOf(t) !== -1; });
+    });
+    if (!resultados.length){
+      host.innerHTML = '<p class="search-empty">No encontramos nada con "'+esc(query)+'". Prueba con otro nombre o marca.</p>';
+      return;
+    }
+    host.innerHTML = '<div class="product-grid">' + resultados.map(function(p){ return tarjetaProducto(p, sede); }).join('') + '</div>';
+  }
+
+  function render(){
+    if (state.query) renderBusqueda(state.query);
+    else renderDestacados();
   }
 
   function swapSede(sede){
@@ -568,6 +715,266 @@
     }, 140);
   }
 
+  function setupBusqueda(){
+    var box = document.getElementById('searchBox');
+    var input = document.getElementById('searchInput');
+    var clearBtn = document.getElementById('searchClear');
+    input.addEventListener('input', function(){
+      state.query = input.value.trim();
+      box.classList.toggle('has-value', !!state.query);
+      render();
+    });
+    clearBtn.addEventListener('click', function(){
+      input.value = '';
+      state.query = '';
+      box.classList.remove('has-value');
+      input.focus();
+      render();
+    });
+  }
+
+  // ---------- carrito + checkout ----------
+  // Todo lo que arma la persona vive solo en su navegador (localStorage)
+  // hasta que confirma el pedido; recién ahí se manda al backend, que
+  // recalcula precios reales y lo guarda en pedidos_tienda (QORIA) para que
+  // un vendedor lo despache desde "Pedidos Online". Sin pasarela de pago
+  // todavía: queda como "pago contra entrega".
+  var CART_KEY = 'of_carrito_v1';
+
+  function cargarCarritoGuardado(){
+    try {
+      var raw = localStorage.getItem(CART_KEY);
+      var datos = raw ? JSON.parse(raw) : [];
+      return Array.isArray(datos) ? datos : [];
+    } catch (e) { return []; }
+  }
+
+  function guardarCarrito(){
+    try { localStorage.setItem(CART_KEY, JSON.stringify(state.carrito)); } catch (e) {}
+  }
+
+  function totalCarrito(){
+    return state.carrito.reduce(function(acc, it){ return acc + it.precio * it.cantidad; }, 0);
+  }
+
+  function cantidadTotalCarrito(){
+    return state.carrito.reduce(function(acc, it){ return acc + it.cantidad; }, 0);
+  }
+
+  function actualizarBadgeCarrito(){
+    var n = cantidadTotalCarrito();
+    var badge = document.getElementById('cartCount');
+    badge.textContent = n > 99 ? '99+' : String(n);
+    badge.classList.toggle('show', n > 0);
+  }
+
+  function agregarAlCarrito(codigo){
+    var producto = state.productos.find(function(p){ return p.codigo === codigo; });
+    if (!producto) return;
+    var disponible = stockDisponible(producto, state.sedeActiva);
+    if (disponible <= 0) return;
+    var item = state.carrito.find(function(it){ return it.codigo === codigo; });
+    if (item) item.cantidad = Math.min(item.cantidad + 1, disponible);
+    else state.carrito.push({codigo:producto.codigo, nombre:producto.nombre, precio:producto.precio, foto: producto.foto || fotoLocalPara(producto.nombre), cantidad:1});
+    guardarCarrito();
+    actualizarBadgeCarrito();
+    if (state.vista === 'carrito') renderVistaCarrito();
+  }
+
+  function cambiarCantidadCarrito(codigo, delta){
+    var item = state.carrito.find(function(it){ return it.codigo === codigo; });
+    if (!item) return;
+    if (delta > 0){
+      var producto = state.productos.find(function(p){ return p.codigo === codigo; });
+      var disponible = producto ? stockDisponible(producto, state.sedeActiva) : item.cantidad;
+      if (item.cantidad >= disponible) return;
+    }
+    item.cantidad += delta;
+    if (item.cantidad <= 0) state.carrito = state.carrito.filter(function(it){ return it.codigo !== codigo; });
+    guardarCarrito();
+    actualizarBadgeCarrito();
+    renderVistaCarrito();
+  }
+
+  function quitarDelCarrito(codigo){
+    state.carrito = state.carrito.filter(function(it){ return it.codigo !== codigo; });
+    guardarCarrito();
+    actualizarBadgeCarrito();
+    renderVistaCarrito();
+  }
+
+  function renderVistaCarrito(){
+    var body = document.getElementById('cartBody');
+    var foot = document.getElementById('cartFoot');
+    document.getElementById('cartPanelTitle').textContent = 'Tu carrito';
+    if (!state.carrito.length){
+      body.innerHTML = '<p class="cart-empty"><i class="ph ph-shopping-bag" style="font-size:2rem; display:block; margin-bottom:.6rem;"></i>Tu carrito está vacío.</p>';
+      foot.innerHTML = '';
+      return;
+    }
+    body.innerHTML = state.carrito.map(function(it){
+      var media = it.foto
+        ? '<img src="'+esc(it.foto)+'" alt="">'
+        : '<div class="ph"><i class="ph ph-package"></i></div>';
+      return '<div class="cart-item">' + media +
+        '<div class="cart-item-info">' +
+          '<div class="cart-item-name">'+esc(it.nombre)+'</div>' +
+          '<div class="cart-item-price">S/ '+it.precio.toFixed(2)+' c/u</div>' +
+          '<div class="qty-row">' +
+            '<button type="button" class="qty-btn" data-codigo="'+esc(it.codigo)+'" data-delta="-1">−</button>' +
+            '<span class="qty-val">'+it.cantidad+'</span>' +
+            '<button type="button" class="qty-btn" data-codigo="'+esc(it.codigo)+'" data-delta="1">+</button>' +
+          '</div>' +
+        '</div>' +
+        '<button type="button" class="cart-item-remove" data-quitar="'+esc(it.codigo)+'" aria-label="Quitar"><i class="ph ph-trash"></i></button>' +
+      '</div>';
+    }).join('');
+    foot.innerHTML =
+      '<div class="cart-total-row"><span>Total</span><span>S/ '+totalCarrito().toFixed(2)+'</span></div>' +
+      '<button type="button" class="btn btn-solid" id="irCheckoutBtn">Continuar <i class="ph ph-arrow-right"></i></button>';
+    document.getElementById('irCheckoutBtn').addEventListener('click', function(){
+      state.vista = 'checkout';
+      renderVistaCheckout();
+    });
+    body.querySelectorAll('.qty-btn').forEach(function(btn){
+      btn.addEventListener('click', function(){ cambiarCantidadCarrito(btn.dataset.codigo, Number(btn.dataset.delta)); });
+    });
+    body.querySelectorAll('[data-quitar]').forEach(function(btn){
+      btn.addEventListener('click', function(){ quitarDelCarrito(btn.dataset.quitar); });
+    });
+  }
+
+  function renderVistaCheckout(){
+    var body = document.getElementById('cartBody');
+    var foot = document.getElementById('cartFoot');
+    document.getElementById('cartPanelTitle').textContent = 'Confirmar pedido';
+    var f = state.checkoutForm;
+    body.innerHTML =
+      '<div class="checkout-note"><i class="ph ph-info"></i><span>Todavía no hay pago en línea: tu pedido queda registrado como <b>pago contra entrega</b>. La tienda te contacta para coordinarlo.</span></div>' +
+      (state.checkoutError ? '<div class="checkout-error">'+esc(state.checkoutError)+'</div>' : '') +
+      '<div class="checkout-field"><label>Nombre completo</label><input type="text" id="ckNombre" value="'+esc(f.nombre)+'" placeholder="Tu nombre"></div>' +
+      '<div class="checkout-field"><label>Teléfono / WhatsApp</label><input type="tel" id="ckTelefono" value="'+esc(f.telefono)+'" placeholder="9XXXXXXXX"></div>' +
+      '<div class="checkout-field"><label>Sede</label><input type="text" value="'+esc(state.sedeActiva || '')+'" disabled></div>' +
+      '<div class="checkout-field"><label>Entrega</label>' +
+        '<div class="entrega-opts">' +
+          '<div class="entrega-opt'+(state.tipoEntrega==='recojo'?' is-active':'')+'" data-entrega="recojo">Recojo en tienda</div>' +
+          '<div class="entrega-opt'+(state.tipoEntrega==='delivery'?' is-active':'')+'" data-entrega="delivery">Delivery</div>' +
+        '</div>' +
+      '</div>' +
+      (state.tipoEntrega === 'delivery'
+        ? '<div class="checkout-field"><label>Dirección de entrega</label><input type="text" id="ckDireccion" value="'+esc(f.direccion)+'" placeholder="Calle, número, referencia"></div>'
+        : '') ;
+    foot.innerHTML =
+      '<div class="cart-total-row"><span>Total</span><span>S/ '+totalCarrito().toFixed(2)+'</span></div>' +
+      '<button type="button" class="btn btn-solid" id="confirmarPedidoBtn"'+(state.enviando?' disabled':'')+'>'+(state.enviando ? 'Enviando…' : 'Confirmar pedido')+'</button>';
+
+    document.getElementById('ckNombre').addEventListener('input', function(e){ state.checkoutForm.nombre = e.target.value; });
+    document.getElementById('ckTelefono').addEventListener('input', function(e){ state.checkoutForm.telefono = e.target.value; });
+    var dirInput = document.getElementById('ckDireccion');
+    if (dirInput) dirInput.addEventListener('input', function(e){ state.checkoutForm.direccion = e.target.value; });
+    body.querySelectorAll('.entrega-opt').forEach(function(el){
+      el.addEventListener('click', function(){
+        state.tipoEntrega = el.dataset.entrega;
+        renderVistaCheckout();
+      });
+    });
+    document.getElementById('confirmarPedidoBtn').addEventListener('click', confirmarPedido);
+  }
+
+  function renderVistaConfirmacion(data){
+    document.getElementById('cartPanelTitle').textContent = 'Pedido confirmado';
+    document.getElementById('cartBody').innerHTML =
+      '<div class="confirm-view">' +
+        '<i class="ph ph-check-circle"></i>' +
+        '<h3>¡Listo! Tu pedido quedó registrado.</h3>' +
+        '<div class="codigo">'+esc(data.codigo)+'</div>' +
+        '<p>Pago contra entrega por S/ '+Number(data.total).toFixed(2)+'. La tienda te contacta al número que dejaste para coordinar la entrega.</p>' +
+      '</div>';
+    document.getElementById('cartFoot').innerHTML = '<button type="button" class="btn btn-line" id="cerrarConfirmBtn">Cerrar</button>';
+    document.getElementById('cerrarConfirmBtn').addEventListener('click', cerrarCarrito);
+  }
+
+  function confirmarPedido(){
+    var f = state.checkoutForm;
+    if (!f.nombre.trim() || !f.telefono.trim()){
+      state.checkoutError = 'Pon tu nombre y tu teléfono para continuar.';
+      renderVistaCheckout();
+      return;
+    }
+    if (state.tipoEntrega === 'delivery' && !f.direccion.trim()){
+      state.checkoutError = 'Pon tu dirección de entrega.';
+      renderVistaCheckout();
+      return;
+    }
+    state.checkoutError = '';
+    state.enviando = true;
+    renderVistaCheckout();
+
+    var payload = {
+      cliente_nombre: f.nombre.trim(),
+      cliente_telefono: f.telefono.trim(),
+      tipo_entrega: state.tipoEntrega,
+      sucursal_id: state.sedePorNombre[state.sedeActiva] || null,
+      direccion_entrega: state.tipoEntrega === 'delivery' ? f.direccion.trim() : undefined,
+      items: state.carrito.map(function(it){ return {codigo: it.codigo, cantidad: it.cantidad}; }),
+    };
+
+    fetch(API_URL + '/pedido', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload),
+    })
+      .then(function(r){ return r.json().then(function(data){ return {ok:r.ok, data:data}; }); })
+      .then(function(res){
+        state.enviando = false;
+        if (!res.ok){
+          state.checkoutError = res.data.error || 'No se pudo registrar tu pedido. Intenta de nuevo.';
+          renderVistaCheckout();
+          return;
+        }
+        state.carrito = [];
+        guardarCarrito();
+        actualizarBadgeCarrito();
+        state.vista = 'confirmacion';
+        renderVistaConfirmacion(res.data);
+      })
+      .catch(function(){
+        state.enviando = false;
+        state.checkoutError = 'No se pudo conectar para registrar tu pedido (esto es una demo sin backend real). Intenta de nuevo más tarde.';
+        renderVistaCheckout();
+      });
+  }
+
+  function renderVistaActualCarrito(){
+    if (state.vista === 'checkout') renderVistaCheckout();
+    else if (state.vista === 'confirmacion') { /* ya se renderizó al llegar */ }
+    else renderVistaCarrito();
+  }
+
+  function abrirCarrito(vista){
+    state.vista = vista || 'carrito';
+    renderVistaActualCarrito();
+    document.getElementById('cartOverlay').classList.add('is-open');
+    document.getElementById('cartPanel').classList.add('is-open');
+  }
+
+  function cerrarCarrito(){
+    document.getElementById('cartOverlay').classList.remove('is-open');
+    document.getElementById('cartPanel').classList.remove('is-open');
+  }
+
+  function setupCarrito(){
+    state.carrito = cargarCarritoGuardado();
+    actualizarBadgeCarrito();
+    document.getElementById('cartBtn').addEventListener('click', function(){ abrirCarrito('carrito'); });
+    document.getElementById('cartOverlay').addEventListener('click', cerrarCarrito);
+    document.getElementById('cartCloseBtn').addEventListener('click', cerrarCarrito);
+    document.getElementById('productGroups').addEventListener('click', function(e){
+      var btn = e.target.closest('.prod-cta');
+      if (btn && btn.dataset.codigo) agregarAlCarrito(btn.dataset.codigo);
+    });
+  }
+
   function buildSwitch(sedes){
     var switchEl = document.getElementById('sedeSwitch');
     switchEl.innerHTML = sedes.map(function(nombre, i){
@@ -578,17 +985,28 @@
     });
   }
 
-  function setup(sedes, productos, note){
+  function textoSedesHero(sedes){
+    if (sedes.length === 1) return sedes[0];
+    if (sedes.length === 2) return sedes[0] + ' y ' + sedes[1];
+    var resto = sedes.length - 2;
+    return sedes[0] + ', ' + sedes[1] + ' y ' + resto + (resto === 1 ? ' sede más' : ' sedes más');
+  }
+
+  function setup(sedes, productos, note, sedesFull){
     state.sedes = sedes;
     state.productos = productos;
     state.sedeActiva = sedes[0];
+    state.sedePorNombre = {};
+    (sedesFull || []).forEach(function(s){ state.sedePorNombre[s.nombre] = s.id; });
     buildSwitch(sedes);
     render();
     document.getElementById('demoNote').textContent = note;
+    document.getElementById('heroSedesTxt').textContent = textoSedesHero(sedes);
   }
 
   function useFallback(note){
-    setup(FALLBACK.sedes, FALLBACK.productos.map(function(p){ return {nombre:p.nombre, categoria:p.categoria, marca:p.marca, desc:p.desc, precio:p.precio, foto:p.foto, stock:p.stock}; }), note);
+    var sedesFull = FALLBACK.sedes.map(function(nombre, i){ return {id:i+1, nombre:nombre}; });
+    setup(FALLBACK.sedes, FALLBACK.productos.map(function(p, i){ return {codigo:'DEMO'+(i+1), nombre:p.nombre, categoria:p.categoria, marca:p.marca, desc:p.desc, precio:p.precio, foto:p.foto, stock:p.stock, vendidos: (FALLBACK.productos.length - i) * 7}; }), note, sedesFull);
   }
 
   function loadCatalogo(){
@@ -603,10 +1021,10 @@
         var productos = (data.productos || []).map(function(p){
           var stock = {};
           (data.sedes || []).forEach(function(s){ stock[s.nombre] = (p.stock_por_sede || {})[s.id] || 0; });
-          return {nombre:p.nombre, categoria:p.categoria || 'Catálogo', marca:p.marca, precio:p.precio, foto:p.foto, stock:stock};
+          return {codigo:p.codigo, nombre:p.nombre, categoria:p.categoria || 'Catálogo', marca:p.marca, precio:p.precio, foto:p.foto, stock:stock, vendidos:p.vendidos || 0};
         });
         if (!productos.length) throw new Error('sin productos');
-        setup(sedes, productos, 'Conectado a tu inventario real en QORIA (' + (data.nombre_comercio || 'Organic and Fit') + ').');
+        setup(sedes, productos, 'Conectado a tu inventario real en QORIA (' + (data.nombre_comercio || 'Organic and Fit') + ').', data.sedes || []);
       })
       .catch(function(){
         clearTimeout(timer);
@@ -614,6 +1032,8 @@
       });
   }
 
+  setupBusqueda();
+  setupCarrito();
   loadCatalogo();
 
   if (window.matchMedia('(prefers-reduced-motion: no-preference)').matches && 'IntersectionObserver' in window){

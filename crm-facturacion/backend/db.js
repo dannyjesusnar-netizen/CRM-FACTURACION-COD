@@ -1733,6 +1733,62 @@ CREATE TABLE IF NOT EXISTS caja_turnos (
     }
   }
 
+  // Pedidos hechos desde la tienda pública (carrito + checkout en
+  // tienda-publica/, ver routes/catalogoPublico.js): tabla propia, separada
+  // de invoices/notas_venta, porque todavía no hay pasarela de pago — el
+  // cliente elige "pago contra entrega" y un vendedor con el módulo
+  // "Pedidos Online" lo despacha desde QORIA (ver utils/permisos.js y
+  // routes/pedidosOnline.js). Cuando se integre una pasarela real, estos
+  // pedidos pueden convertirse recién ahí en una venta/nota de venta.
+  db.exec(`
+CREATE TABLE IF NOT EXISTS pedidos_tienda (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  codigo TEXT UNIQUE NOT NULL,
+  cliente_nombre TEXT NOT NULL,
+  cliente_telefono TEXT NOT NULL,
+  tipo_entrega TEXT NOT NULL,                    -- 'recojo' | 'delivery'
+  sucursal_id INTEGER REFERENCES sucursales(id),
+  direccion_entrega TEXT,
+  metodo_pago TEXT NOT NULL DEFAULT 'contra_entrega',
+  total REAL NOT NULL DEFAULT 0,
+  estado TEXT NOT NULL DEFAULT 'pendiente',      -- 'pendiente' | 'despachado' | 'cancelado'
+  observaciones TEXT,
+  created_at TEXT DEFAULT (datetime('now')),
+  despachado_at TEXT,
+  despachado_por INTEGER REFERENCES users(id)
+);
+
+CREATE TABLE IF NOT EXISTS pedido_tienda_items (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  pedido_id INTEGER NOT NULL REFERENCES pedidos_tienda(id) ON DELETE CASCADE,
+  product_id INTEGER REFERENCES products(id),
+  nombre TEXT NOT NULL,
+  cantidad INTEGER NOT NULL DEFAULT 1,
+  precio_unitario REAL NOT NULL DEFAULT 0,
+  subtotal REAL NOT NULL DEFAULT 0
+);
+`);
+
+  // pedidos_tienda.invoice_id: al despachar, "Pedidos Online" ya no solo
+  // marca el estado — descuenta stock real y emite la boleta/factura (ver
+  // routes/pedidosOnline.js), así que queda esta columna para enlazar el
+  // pedido con el comprobante que generó.
+  const pedidosTiendaColumns = db.prepare("PRAGMA table_info(pedidos_tienda)").all().map((c) => c.name);
+  if (!pedidosTiendaColumns.includes('invoice_id')) {
+    db.exec('ALTER TABLE pedidos_tienda ADD COLUMN invoice_id INTEGER REFERENCES invoices(id)');
+  }
+
+  // "Contra entrega": método de pago propio para boletas/facturas generadas
+  // al despachar un Pedido Online, para distinguirlas en Caja y Reportes de
+  // un cobro en efectivo hecho en el mostrador. INSERT OR IGNORE porque
+  // metodos_pago ya pudo sembrarse antes (instalaciones existentes) — el
+  // bloque de arriba que siembra todo el catálogo solo corre una vez
+  // (metodoPagoCount === 0).
+  db.prepare(
+    `INSERT OR IGNORE INTO metodos_pago (codigo, nombre, tipo, color, icono, orden, activo)
+     VALUES ('contra_entrega', 'Contra entrega', 'otro', '#0ea5e9', '🚚', 10, 1)`
+  ).run();
+
   // Índices sobre las columnas que de verdad filtran/ordenan los reportes y
   // listados del sistema (sucursal_id, fecha, product_id/invoice_id/etc. en
   // los JOIN de detalle) — sin esto, cada reporte hace un table scan
@@ -1773,6 +1829,9 @@ CREATE TABLE IF NOT EXISTS caja_turnos (
     CREATE INDEX IF NOT EXISTS idx_pagos_qr_sucursal_created ON pagos_qr(sucursal_id, created_at);
 
     CREATE INDEX IF NOT EXISTS idx_limites_abonado_ajuste_cobros_user_mes ON limites_abonado_ajuste_cobros(user_id, mes);
+
+    CREATE INDEX IF NOT EXISTS idx_pedidos_tienda_estado_created ON pedidos_tienda(estado, created_at);
+    CREATE INDEX IF NOT EXISTS idx_pedido_tienda_items_pedido_id ON pedido_tienda_items(pedido_id);
 
     CREATE INDEX IF NOT EXISTS idx_users_dni_activo ON users(dni, activo);
     CREATE INDEX IF NOT EXISTS idx_users_categoria_staff_activo ON users(categoria_staff, activo);
