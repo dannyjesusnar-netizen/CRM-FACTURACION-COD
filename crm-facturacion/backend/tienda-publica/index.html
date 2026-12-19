@@ -61,12 +61,10 @@
     background-color:var(--bg); background-image:var(--sparkle);
     background-repeat:repeat; background-size:620px 620px;
   }
-  /* Marco fijo alrededor de toda la página -- sobre un fondo ya negro, un
-     marco negro desaparecería, así que va en verde (sigue siendo "bordes
-     marcados en todo el contorno", solo que visibles contra el negro). */
+  /* Marco fijo alrededor de toda la página, negro mate. */
   body::after{
     content:""; position:fixed; inset:0; z-index:200; pointer-events:none;
-    border:clamp(8px,1.6vw,14px) solid var(--green);
+    border:clamp(8px,1.6vw,14px) solid #0a0a0a;
   }
   #catalogo, #sedes, #nosotros, footer{position:relative; overflow:hidden;}
   body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top,0px); z-index:70; background:var(--bg);}
