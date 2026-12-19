@@ -79,7 +79,7 @@
   a{color:inherit;}
   ::selection{background:var(--green); color:#fff;}
   .wrap{max-width:1200px; margin-inline:auto; padding-inline:max(20px, env(safe-area-inset-left,0px)) max(20px, env(safe-area-inset-right,0px));}
-  .band-inner{padding-block:clamp(3.2rem,7vw,5.5rem);}
+  .band-inner{padding-block:clamp(2.4rem,5vw,3.8rem);}
   /* Las fotos decorativas (.float-pic) son position:absolute, así que por
      defecto el navegador las pinta por encima del contenido estático aunque
      estén antes en el HTML. Dar a los contenedores de contenido su propio
@@ -177,7 +177,7 @@
   .hero-bg{position:absolute; inset:0;}
   .hero-bg .wash{position:absolute; inset:0; background:radial-gradient(120% 90% at 80% 15%, color-mix(in srgb, var(--green) 10%, var(--bg)) 0%, var(--bg) 60%);}
   .hero-bg svg{position:absolute; bottom:-2%; left:0; width:100%; height:58%; opacity:.5;}
-  .hero-inner{position:relative; padding-top:calc(env(safe-area-inset-top,0px) + clamp(1.6rem,4vw,2.4rem)); padding-bottom:clamp(3.6rem,8vw,5.5rem);}
+  .hero-inner{position:relative; padding-top:calc(env(safe-area-inset-top,0px) + clamp(1.3rem,3vw,1.9rem)); padding-bottom:clamp(2.6rem,5.5vw,4rem);}
   .promo-row{display:flex; flex-wrap:wrap; align-items:center; gap:.8rem; font-size:.84rem; font-weight:600; color:var(--ink-dim); margin-bottom:1.6rem;}
   .promo-row b{color:var(--good);}
   .kicker{display:inline-flex; align-items:center; gap:.5rem; font-size:.76rem; font-weight:700; padding:.4rem .8rem; border-radius:999px; background:var(--bg-raised); border:1.5px solid var(--line); color:var(--ink); margin-bottom:1.3rem;}
@@ -185,7 +185,7 @@
   .hero-grid{display:grid; gap:2rem; position:relative;}
   @media (min-width:960px){.hero-grid{grid-template-columns:1.05fr .95fr; align-items:center;}}
   .hero h1{font-size:clamp(2.6rem,6.4vw,4.6rem); line-height:.98; color:var(--ink);}
-  .hero h1.brand-giant{font-size:clamp(2.6rem,10.5vw,7.2rem); line-height:.9; letter-spacing:-.01em;}
+  .hero h1.brand-giant{font-size:clamp(2rem,7.5vw,5rem); line-height:.92; letter-spacing:-.01em;}
   /* El degradado + background-clip:text va en CADA letra (no en el <h1>
      padre): un <span> con display:inline-block ya no cuenta como "texto"
      para el recorte de fondo del ancestro en Chromium, así que puesto en el
@@ -214,18 +214,33 @@
   .hero-sub{max-width:38ch; color:var(--ink); font-weight:600; font-size:1rem; margin-top:1.2rem;}
   .hero-ctas{display:flex; flex-wrap:wrap; gap:.8rem; margin-top:1.6rem;}
   .hero-note{margin-top:1.7rem; font-size:.74rem; color:var(--ink-dim); max-width:46ch;}
-  .product-stage{position:relative; display:flex; justify-content:center; align-items:center; min-height:360px; overflow:visible;}
+  .product-stage{position:relative; display:flex; justify-content:center; align-items:center; min-height:280px; overflow:visible;}
   .product-stage svg{width:min(78%,260px); filter:drop-shadow(0 30px 40px rgba(0,0,0,.25));}
   .therian-img{
-    width:min(115%,560px); max-width:none; height:auto;
+    width:min(85%,400px); max-width:none; height:auto;
     filter:drop-shadow(0 40px 50px rgba(0,0,0,.3));
   }
-  @media (max-width:959px){ .therian-img{width:min(85%,380px);} }
+  @media (max-width:959px){ .therian-img{width:min(62%,260px);} }
+  .speech-bubble{
+    position:absolute; top:-6%; left:60%; z-index:2; max-width:190px;
+    background:#fff; color:#0a0a0a; border:2.5px solid #0a0a0a; border-radius:16px 16px 16px 4px;
+    padding:.65rem .85rem; font-weight:700; font-size:.76rem; line-height:1.28;
+    box-shadow:0 14px 26px -14px rgba(0,0,0,.5);
+  }
+  .speech-bubble::after{
+    content:""; position:absolute; left:14px; bottom:-11px;
+    border:9px solid transparent; border-top-color:#0a0a0a; border-bottom:none;
+  }
+  .speech-bubble::before{
+    content:""; position:absolute; left:16px; bottom:-7px; z-index:1;
+    border:7px solid transparent; border-top-color:#fff; border-bottom:none;
+  }
+  @media (max-width:959px){ .speech-bubble{position:static; max-width:280px; margin:0 auto 1rem; border-radius:18px 18px 4px 18px;} .speech-bubble::after, .speech-bubble::before{left:auto; right:24px; bottom:-11px;} }
 
   /* ---------- catalog ---------- */
   .band-sunken{background-color:var(--bg-sunken); background-image:var(--sparkle); background-repeat:repeat; background-size:620px 620px;}
   .section-head{max-width:56ch; margin-bottom:2rem;}
-  .section-head h2{font-size:clamp(1.7rem,3.2vw,2.4rem);}
+  .section-head h2{font-size:clamp(1.4rem,2.6vw,1.9rem);}
   .sede-switch{display:flex; flex-wrap:wrap; gap:.4rem; background:var(--bg-raised); border:1px solid var(--line); border-radius:999px; padding:.3rem; margin-block:1.3rem; width:fit-content; max-width:100%; color:var(--ink);}
   .sede-pill{position:relative; z-index:1; border:none; background:transparent; color:var(--ink-dim); font-weight:700; font-size:.88rem; padding:.6rem 1rem; border-radius:999px; cursor:pointer; font-family:var(--body); transition:color 150ms var(--ease-out), background 150ms var(--ease-out), transform 100ms var(--ease-out); white-space:nowrap;}
   .sede-pill:active{transform:scale(.96);}
@@ -388,6 +403,7 @@
         <p class="hero-note reveal d3">Sitio de demostración: catálogo, stock y sedes son datos de ejemplo. En tu sitio real se conectan a tu inventario en QORIA.</p>
       </div>
       <div class="product-stage reveal d2">
+        <div class="speech-bubble">¡Soy Odin, Gerente de Organic! ¿En qué podemos ayudarte hoy?</div>
         <img class="drift therian-img" src="img/therian-hero.webp" alt="Mascota Organic and Fit sosteniendo proteína">
       </div>
     </div>
