@@ -1,5 +1,22 @@
 const db = require('../db');
 
+// Algunos módulos todavía no están listos para venderse/mostrarse a todos
+// los que usan QORIA — existen en el código (para la instalación que los
+// está probando) pero quedan completamente ocultos y bloqueados para
+// cualquier otro RUC, tanto en el menú como en el backend (ver
+// moduloHabilitadoParaTenant, usado por tienePermiso/permisosDeUsuario más
+// abajo). Un módulo que no aparece aquí no tiene esta restricción.
+const MODULOS_EXCLUSIVOS_POR_RUC = {
+  pedidos_online: ['20608246399'], // Organic and Fit
+};
+
+function moduloHabilitadoParaTenant(modulo) {
+  const rucsPermitidos = MODULOS_EXCLUSIVOS_POR_RUC[modulo];
+  if (!rucsPermitidos) return true;
+  const empresa = db.prepare('SELECT ruc FROM empresa_config WHERE id = 1').get();
+  return !!empresa?.ruc && rucsPermitidos.includes(empresa.ruc);
+}
+
 // Módulos reales del sistema que se pueden habilitar/deshabilitar por rol.
 // "dashboard" en sí (la pantalla de Inicio) solo se aplica en el frontend —
 // comparte los mismos endpoints de /api/reports que Reportes — pero su
@@ -134,17 +151,19 @@ function permisosDeUsuario(user) {
   if (user.role === 'gerencia' || !user.custom_role_id) {
     MODULOS.forEach((m) => { mapa[m.key] = true; });
     mapa.configuracion = tienePermisoConfiguracion(user);
-    return mapa;
+  } else {
+    const filas = db.prepare('SELECT modulo, habilitado FROM role_permisos WHERE role_id = ?').all(user.custom_role_id);
+    const porModulo = {};
+    filas.forEach((f) => { porModulo[f.modulo] = !!f.habilitado; });
+    MODULOS.forEach((m) => { mapa[m.key] = !!porModulo[m.key]; });
   }
-  const filas = db.prepare('SELECT modulo, habilitado FROM role_permisos WHERE role_id = ?').all(user.custom_role_id);
-  const porModulo = {};
-  filas.forEach((f) => { porModulo[f.modulo] = !!f.habilitado; });
-  MODULOS.forEach((m) => { mapa[m.key] = !!porModulo[m.key]; });
+  MODULOS.forEach((m) => { if (!moduloHabilitadoParaTenant(m.key)) mapa[m.key] = false; });
   return mapa;
 }
 
 function tienePermiso(user, modulo) {
   if (!user) return false;
+  if (!moduloHabilitadoParaTenant(modulo)) return false;
   if (user.role === 'gerencia') return true;
   const userRow = db.prepare('SELECT custom_role_id FROM users WHERE id = ?').get(user.id);
   if (!userRow || !userRow.custom_role_id) return true;
@@ -322,6 +341,7 @@ function accionesDeModulo(user, modulo) {
 module.exports = {
   MODULOS,
   ACCIONES_POR_MODULO,
+  moduloHabilitadoParaTenant,
   permisosDeUsuario,
   tienePermiso,
   requirePermiso,
