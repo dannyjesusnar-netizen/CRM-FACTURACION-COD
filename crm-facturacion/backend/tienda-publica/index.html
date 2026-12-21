@@ -50,7 +50,7 @@
   /* Toda superficie blanca/levantada (tarjetas, header, panel del carrito,
      chips, campos) vuelve a leer --ink/--ink-dim en su versión oscura, sin
      tocar ninguna de las reglas que ya usan esas variables. */
-  .prod-card, .sede-card, .cart-panel, .kicker, .search-box, header,
+  .prod-card, .sede-card, .cart-panel, .kicker, .search-box,
   .checkout-note, .confirm-view, .entrega-opt, .sede-switch{
     --ink:#0a0a0a; --ink-dim:#54534c;
   }
@@ -94,16 +94,21 @@
   /* ---------- top bar + header ---------- */
   .announce{background:#000; color:#fff; text-align:center; font-size:.74rem; font-weight:600; letter-spacing:.04em; padding:.5rem 1rem; display:flex; align-items:center; justify-content:center; gap:.4rem;}
   .announce i{color:var(--green-2);}
-  header{position:sticky; top:env(safe-area-inset-top,0px); z-index:50; background:rgba(246,245,240,.88); backdrop-filter:blur(10px); border-bottom:2px solid var(--line); color:var(--ink);}
+  header{position:sticky; top:env(safe-area-inset-top,0px); z-index:50; background:rgba(10,10,10,.92); backdrop-filter:blur(10px); border-bottom:2px solid rgba(255,255,255,.14); color:#f5f5f0;}
   .nav{display:flex; align-items:center; justify-content:space-between; gap:1rem; padding-block:.85rem;}
   .logo{display:flex; align-items:center; gap:.5rem; font-family:var(--display); font-weight:800; font-size:1.2rem;}
   .logo img{height:32px; width:auto; display:block;}
+  .shimmer-text{
+    background:linear-gradient(100deg, var(--green) 0%, var(--green-2) 35%, var(--green) 70%, var(--green-2) 100%);
+    background-size:300% 300%; -webkit-background-clip:text; background-clip:text; color:transparent;
+    animation:tornasol 4s ease-in-out infinite;
+  }
   .cat-pills{display:none; gap:.25rem; font-size:.84rem; font-weight:600;}
   @media (min-width:960px){.cat-pills{display:flex;}}
-  .cat-pills a{color:var(--ink-dim); text-decoration:none; padding:.5rem .75rem; border-radius:999px; white-space:nowrap; transition:color 150ms var(--ease-out), background 150ms var(--ease-out);}
-  .cat-pills a.is-active{color:#fff; background:#0a0a0a;}
+  .cat-pills a{text-decoration:none; padding:.5rem .75rem; border-radius:999px; white-space:nowrap; transition:background 150ms var(--ease-out);}
+  .cat-pills a.is-active{background:var(--green); color:#0a0a0a; animation:none; -webkit-background-clip:border-box; background-clip:border-box;}
   .nav-icons{display:flex; align-items:center; gap:.2rem;}
-  .icon-btn{position:relative; width:2.2rem; height:2.2rem; display:grid; place-items:center; border-radius:999px; border:none; background:transparent; color:var(--ink); cursor:pointer; transition:background 150ms var(--ease-out), transform 100ms var(--ease-out);}
+  .icon-btn{position:relative; width:2.2rem; height:2.2rem; display:grid; place-items:center; border-radius:999px; border:none; background:transparent; color:#f5f5f0; cursor:pointer; transition:background 150ms var(--ease-out), transform 100ms var(--ease-out);}
   .icon-btn:active{transform:scale(.92);}
   .cart-count{
     position:absolute; top:-.1rem; right:-.1rem; min-width:1.15rem; height:1.15rem; padding:0 .25rem; border-radius:999px;
@@ -370,8 +375,8 @@
   @media (hover:hover) and (pointer:fine){
     .btn-solid:hover{box-shadow:var(--shadow);}
     .btn-line:hover{border-color:var(--green); color:var(--green);}
-    .cat-pills a:hover{color:var(--ink); background:var(--bg-sunken);}
-    .icon-btn:hover{background:var(--bg-sunken);}
+    .cat-pills a:hover{background:rgba(255,255,255,.1);}
+    .icon-btn:hover{background:rgba(255,255,255,.1);}
     .foot-col a:hover{color:var(--green);}
   }
 </style>
@@ -381,7 +386,7 @@
 <div class="announce"><i class="ph ph-truck"></i>Entrega en 24-48h en Lima</div>
 <header>
   <div class="wrap nav">
-    <div class="logo"><img src="img/logo.png" alt="Organic and Fit">ORGANIC AND FIT</div>
+    <div class="logo"><img src="img/logo.png" alt="Organic and Fit"><span class="shimmer-text">ORGANIC AND FIT</span></div>
     <nav class="cat-pills" aria-label="Categorías">
       <a href="#catalogo" class="is-active">Todo</a>
       <a href="#catalogo">Pre-entreno</a>
