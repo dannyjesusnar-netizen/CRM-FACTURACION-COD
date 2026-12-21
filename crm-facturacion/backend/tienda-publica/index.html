@@ -212,9 +212,9 @@
   }
   @media (max-width:959px){ .therian-img{width:min(62%,260px);} }
   .speech-bubble{
-    position:absolute; top:-6%; left:60%; z-index:2; max-width:190px;
+    position:absolute; top:-6%; left:60%; z-index:2; width:230px;
     background:#fff; color:#0a0a0a; border:2.5px solid #0a0a0a; border-radius:16px 16px 16px 4px;
-    padding:.65rem .85rem; font-weight:700; font-size:.76rem; line-height:1.28;
+    padding:.65rem .75rem; font-weight:700; font-size:.76rem; line-height:1.28;
     box-shadow:0 14px 26px -14px rgba(0,0,0,.5);
   }
   .speech-bubble::after{
@@ -225,7 +225,34 @@
     content:""; position:absolute; left:16px; bottom:-7px; z-index:1;
     border:7px solid transparent; border-top-color:#fff; border-bottom:none;
   }
-  @media (max-width:959px){ .speech-bubble{position:static; max-width:280px; margin:0 auto 1rem; border-radius:18px 18px 4px 18px;} .speech-bubble::after, .speech-bubble::before{left:auto; right:24px; bottom:-11px;} }
+  @media (max-width:959px){ .speech-bubble{position:static; width:min(100%,320px); margin:0 auto 1rem; border-radius:18px 18px 4px 18px;} .speech-bubble::after, .speech-bubble::before{left:auto; right:24px; bottom:-11px;} }
+  .odin-search{display:flex; gap:.35rem; margin-top:.55rem;}
+  .odin-search input{
+    flex:1; min-width:0; border:1.5px solid var(--line); border-radius:999px; padding:.4rem .7rem;
+    font-family:var(--body); font-size:.78rem; font-weight:600; color:#0a0a0a; background:#fff;
+  }
+  .odin-search input::placeholder{color:#8a8a85; font-weight:500;}
+  .odin-search input:focus{outline:none; border-color:var(--green);}
+  .odin-search button{
+    display:grid; place-items:center; width:30px; height:30px; flex:none; border-radius:999px; border:none;
+    background:#0a0a0a; color:#fff; cursor:pointer; font-size:.95rem; line-height:1;
+  }
+  .odin-search button:active{transform:scale(.92);}
+  .odin-resultado{margin-top:.55rem; border-top:1.5px dashed #0a0a0a; padding-top:.55rem;}
+  .odin-no-match{margin:0; font-weight:600; font-size:.74rem; color:#3d3d38;}
+  .odin-prod{display:flex; gap:.5rem; align-items:center;}
+  .odin-prod img, .odin-prod-ph{width:42px; height:42px; border-radius:8px; object-fit:cover; flex:none; background:var(--bg-sunken);}
+  .odin-prod-ph{display:grid; place-items:center; color:var(--ink-dim); font-size:1.1rem;}
+  .odin-prod-info{min-width:0; flex:1;}
+  .odin-prod-name{font-size:.74rem; font-weight:700; line-height:1.25; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;}
+  .odin-prod-price{font-size:.72rem; color:#3d3d38; font-weight:600; margin-top:.15rem;}
+  .odin-prod-actions{display:flex; gap:.35rem; margin-top:.35rem;}
+  .odin-prod-actions button{
+    border-radius:999px; border:1.5px solid #0a0a0a; background:#0a0a0a; color:#fff;
+    font-size:.66rem; font-weight:700; padding:.3rem .55rem; cursor:pointer; white-space:nowrap;
+  }
+  .odin-prod-actions button.odin-btn-view{background:#fff; color:#0a0a0a;}
+  .odin-prod-actions button:disabled{opacity:.55; cursor:default;}
 
   /* ---------- catalog ---------- */
   .band-sunken{background-color:var(--bg-sunken); background-image:var(--sparkle); background-repeat:repeat; background-size:620px 620px;}
@@ -390,7 +417,14 @@
         <p class="hero-note reveal d3">Sitio de demostración: catálogo, stock y sedes son datos de ejemplo. En tu sitio real se conectan a tu inventario en QORIA.</p>
       </div>
       <div class="product-stage reveal d2">
-        <div class="speech-bubble">¡Soy Odin, Gerente de Organic! ¿En qué podemos ayudarte hoy?</div>
+        <div class="speech-bubble">
+          ¡Soy Odin, Gerente de Organic! ¿Qué producto buscas?
+          <form id="odinForm" class="odin-search">
+            <input type="text" id="odinInput" placeholder="Ej. creatina, pre-entreno…" autocomplete="off">
+            <button type="submit" aria-label="Buscar"><i class="ph ph-paper-plane-tilt"></i></button>
+          </form>
+          <div id="odinResultado" class="odin-resultado" hidden></div>
+        </div>
         <img class="drift therian-img" src="img/therian-hero.webp" alt="Mascota Organic and Fit sosteniendo proteína">
       </div>
     </div>
@@ -759,6 +793,92 @@
     });
   }
 
+  // Odin (globo del hero): un atajo al mismo buscador real de arriba, no un
+  // chat con IA -- la persona escribe lo que busca, Odin muestra el mejor
+  // resultado con su stock REAL de la sede activa (mismo stockDisponible()
+  // que usa el catálogo) y deja agregarlo al carrito o ir a verlo abajo. En
+  // paralelo sincroniza el buscador principal (#searchInput + state.query)
+  // para que el catálogo completo también quede filtrado por lo mismo.
+  function mejorCoincidencia(query){
+    var tokens = normalizar(query).split(' ').filter(function(t){ return t.length > 0; });
+    if (!tokens.length) return null;
+    var sede = state.sedeActiva;
+    var resultados = state.productos.filter(function(p){
+      var texto = normalizar(p.nombre + ' ' + (p.marca || '') + ' ' + (p.categoria || ''));
+      return tokens.every(function(t){ return texto.indexOf(t) !== -1; });
+    });
+    if (!resultados.length) return null;
+    resultados.sort(function(a, b){
+      return (stockDisponible(b, sede) > 0) - (stockDisponible(a, sede) > 0) || (b.vendidos || 0) - (a.vendidos || 0);
+    });
+    return resultados[0];
+  }
+
+  function renderOdinResultado(producto, query){
+    var host = document.getElementById('odinResultado');
+    if (!host) return;
+    if (!producto){
+      host.innerHTML = '<p class="odin-no-match">No encontré "'+esc(query)+'" — prueba con otro nombre o marca.</p>';
+      host.hidden = false;
+      return;
+    }
+    var sede = state.sedeActiva;
+    var disponible = stockDisponible(producto, sede);
+    var foto = producto.foto || fotoLocalPara(producto.nombre);
+    host.innerHTML =
+      '<div class="odin-prod">' +
+        (foto ? '<img src="'+esc(foto)+'" alt="">' : '<div class="odin-prod-ph"><i class="ph ph-package"></i></div>') +
+        '<div class="odin-prod-info">' +
+          '<div class="odin-prod-name">'+esc(producto.nombre)+'</div>' +
+          '<div class="odin-prod-price">S/ '+Number(producto.precio).toFixed(2)+' · '+(disponible > 0 ? disponible+' en stock' : 'Agotado')+'</div>' +
+          '<div class="odin-prod-actions">' +
+            '<button type="button" class="odin-btn-add" data-codigo="'+esc(producto.codigo)+'"'+(disponible <= 0 ? ' disabled' : '')+'>Agregar</button>' +
+            '<button type="button" class="odin-btn-view" data-codigo="'+esc(producto.codigo)+'">Ver</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    host.hidden = false;
+  }
+
+  function sincronizarBuscadorPrincipal(query){
+    state.query = query;
+    var searchInput = document.getElementById('searchInput');
+    var searchBox = document.getElementById('searchBox');
+    if (searchInput) searchInput.value = query;
+    if (searchBox) searchBox.classList.toggle('has-value', !!query);
+    render();
+  }
+
+  function setupOdin(){
+    var form = document.getElementById('odinForm');
+    var input = document.getElementById('odinInput');
+    var resultado = document.getElementById('odinResultado');
+    if (!form || !input || !resultado) return;
+    form.addEventListener('submit', function(e){
+      e.preventDefault();
+      var query = input.value.trim();
+      if (!query) return;
+      renderOdinResultado(mejorCoincidencia(query), query);
+      sincronizarBuscadorPrincipal(query);
+    });
+    resultado.addEventListener('click', function(e){
+      var addBtn = e.target.closest('.odin-btn-add');
+      if (addBtn && addBtn.dataset.codigo){
+        agregarAlCarrito(addBtn.dataset.codigo);
+        addBtn.textContent = '¡Listo!';
+        addBtn.disabled = true;
+        return;
+      }
+      var viewBtn = e.target.closest('.odin-btn-view');
+      if (viewBtn && viewBtn.dataset.codigo){
+        var producto = state.productos.find(function(p){ return p.codigo === viewBtn.dataset.codigo; });
+        if (producto) sincronizarBuscadorPrincipal(producto.nombre);
+        var catalogo = document.getElementById('catalogo');
+        if (catalogo) catalogo.scrollIntoView({behavior:'smooth', block:'start'});
+      }
+    });
+  }
+
   // ---------- carrito + checkout ----------
   // Todo lo que arma la persona vive solo en su navegador (localStorage)
   // hasta que confirma el pedido; recién ahí se manda al backend, que
@@ -1083,6 +1203,7 @@
   animarLetrasCayendo();
 
   setupBusqueda();
+  setupOdin();
   setupCarrito();
   loadCatalogo();
 
