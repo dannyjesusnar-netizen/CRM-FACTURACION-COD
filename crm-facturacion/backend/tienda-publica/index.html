@@ -92,12 +92,12 @@
   .btn-line{background:transparent; border-color:var(--ink-dim); color:var(--ink);}
 
   /* ---------- top bar + header ---------- */
-  .announce{background:#000; color:var(--bg); text-align:center; font-size:.74rem; font-weight:600; letter-spacing:.04em; padding:.5rem 1rem; display:flex; align-items:center; justify-content:center; gap:.4rem;}
+  .announce{background:#000; color:#fff; text-align:center; font-size:.74rem; font-weight:600; letter-spacing:.04em; padding:.5rem 1rem; display:flex; align-items:center; justify-content:center; gap:.4rem;}
   .announce i{color:var(--green-2);}
   header{position:sticky; top:env(safe-area-inset-top,0px); z-index:50; background:rgba(246,245,240,.88); backdrop-filter:blur(10px); border-bottom:2px solid var(--line); color:var(--ink);}
   .nav{display:flex; align-items:center; justify-content:space-between; gap:1rem; padding-block:.85rem;}
-  .logo{display:flex; align-items:baseline; gap:.25rem; font-family:var(--display); font-weight:800; font-size:1.2rem;}
-  .logo .plus{color:var(--green);}
+  .logo{display:flex; align-items:center; gap:.5rem; font-family:var(--display); font-weight:800; font-size:1.2rem;}
+  .logo img{height:32px; width:auto; display:block;}
   .cat-pills{display:none; gap:.25rem; font-size:.84rem; font-weight:600;}
   @media (min-width:960px){.cat-pills{display:flex;}}
   .cat-pills a{color:var(--ink-dim); text-decoration:none; padding:.5rem .75rem; border-radius:999px; white-space:nowrap; transition:color 150ms var(--ease-out), background 150ms var(--ease-out);}
@@ -351,7 +351,7 @@
 <div class="announce"><i class="ph ph-truck"></i>Entrega en 24-48h en Lima</div>
 <header>
   <div class="wrap nav">
-    <div class="logo">ORGANIC<span class="plus">+</span>FIT</div>
+    <div class="logo"><img src="img/logo.png" alt="Organic and Fit">ORGANIC AND FIT</div>
     <nav class="cat-pills" aria-label="Categorías">
       <a href="#catalogo" class="is-active">Todo</a>
       <a href="#catalogo">Pre-entreno</a>
@@ -467,7 +467,7 @@
   <div class="wrap band-inner">
     <div class="foot-grid">
       <div class="foot-col">
-        <div class="logo">ORGANIC<span class="plus">+</span>FIT</div>
+        <div class="logo"><img src="img/logo.png" alt="Organic and Fit">ORGANIC AND FIT</div>
         <p style="color:var(--ink-dim); font-size:.9rem; margin-top:.8rem; max-width:34ch;">Nutrición deportiva con ingredientes orgánicos, en tienda en Miraflores y San Borja.</p>
       </div>
       <div class="foot-col">
