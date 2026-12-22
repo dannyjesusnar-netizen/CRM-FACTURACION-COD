@@ -272,6 +272,39 @@
   .sede-pill[aria-pressed="true"]{background:#0a0a0a; color:#fff;}
   .demo-note{font-size:.78rem; color:var(--ink-dim); margin-bottom:2rem; max-width:52ch;}
 
+  /* ---------- carrusel de promociones (orbita alrededor de Odin) ---------- */
+  .promo-orbit{position:relative; width:min(420px,84vw); height:min(420px,84vw); margin:1rem auto 0;}
+  .promo-mascot{position:absolute; left:50%; top:50%; width:40%; height:auto; transform:translate(-50%,-50%); filter:drop-shadow(0 20px 30px rgba(0,0,0,.4)); z-index:2;}
+  .promo-ring{position:absolute; inset:0;}
+  @keyframes orbitar{to{transform:rotate(360deg);}}
+  @media (prefers-reduced-motion:no-preference){ .promo-ring{animation:orbitar 26s linear infinite;} }
+  .promo-chip{position:absolute; left:50%; top:50%; width:0; height:0; transform:rotate(var(--angle)) translateY(-178px);}
+  .chip-counter{position:absolute; left:0; top:0; transform:translate(-50%,-50%) rotate(calc(var(--angle) * -1));}
+  @keyframes contraorbitar{
+    from{transform:translate(-50%,-50%) rotate(calc(var(--angle) * -1));}
+    to{transform:translate(-50%,-50%) rotate(calc(var(--angle) * -1 - 360deg));}
+  }
+  @media (prefers-reduced-motion:no-preference){ .chip-counter{animation:contraorbitar 26s linear infinite;} }
+  .chip-card{
+    display:flex; align-items:center; gap:.5rem; white-space:nowrap; background:#fff; color:#0a0a0a; font-weight:700; font-size:.74rem;
+    padding:.4rem .9rem .4rem .4rem; border-radius:999px; box-shadow:0 10px 20px -8px rgba(0,0,0,.5); border:1.5px solid var(--green);
+  }
+  .chip-card img{width:34px; height:34px; border-radius:50%; object-fit:cover; flex:none; background:var(--bg-sunken);}
+  @keyframes flotarImg{0%,100%{transform:translateY(0);} 50%{transform:translateY(-5px);}}
+  @media (prefers-reduced-motion:no-preference){
+    .chip-card img{animation:flotarImg 2.6s ease-in-out infinite;}
+    .promo-chip:nth-child(2) .chip-card img{animation-delay:.3s;}
+    .promo-chip:nth-child(3) .chip-card img{animation-delay:.6s;}
+    .promo-chip:nth-child(4) .chip-card img{animation-delay:.9s;}
+    .promo-chip:nth-child(5) .chip-card img{animation-delay:1.2s;}
+  }
+  @media (max-width:640px){
+    .promo-orbit{width:min(300px,86vw); height:min(300px,86vw);}
+    .promo-chip{transform:rotate(var(--angle)) translateY(-128px);}
+    .chip-card{font-size:.64rem; padding:.3rem .65rem .3rem .3rem; gap:.35rem;}
+    .chip-card img{width:26px; height:26px;}
+  }
+
   .search-box{position:relative; max-width:440px; margin-bottom:2.2rem;}
   .search-box i{position:absolute; left:1rem; top:50%; transform:translateY(-50%); color:var(--ink-dim); font-size:1.05rem;}
   .search-box input{
@@ -435,6 +468,23 @@
         </div>
         <img class="drift therian-img" src="img/therian-hero.webp" alt="Mascota Organic and Fit sosteniendo proteína">
       </div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap band-inner promo-section">
+  <div class="section-head reveal" style="text-align:center; max-width:none;">
+    <p class="eyebrow">Beneficios activos</p>
+    <h2>Promociones del mes</h2>
+  </div>
+  <div class="promo-orbit">
+    <img class="promo-mascot" src="img/therian-hero.webp" alt="Odin">
+    <div class="promo-ring">
+      <div class="promo-chip" style="--angle:0deg"><div class="chip-counter"><div class="chip-card"><img src="img/p1.jpg" alt=""><span>2x1 en Pre-Entreno</span></div></div></div>
+      <div class="promo-chip" style="--angle:72deg"><div class="chip-counter"><div class="chip-card"><img src="img/p4.jpg" alt=""><span>Envío gratis en Miraflores</span></div></div></div>
+      <div class="promo-chip" style="--angle:144deg"><div class="chip-counter"><div class="chip-card"><img src="img/p6.jpg" alt=""><span>20% en Creatina</span></div></div></div>
+      <div class="promo-chip" style="--angle:216deg"><div class="chip-counter"><div class="chip-card"><img src="img/p8.jpg" alt=""><span>Nuevo: QNT Whey</span></div></div></div>
+      <div class="promo-chip" style="--angle:288deg"><div class="chip-counter"><div class="chip-card"><img src="img/p10.jpg" alt=""><span>Descuento de bienvenida</span></div></div></div>
     </div>
   </div>
 </section>
