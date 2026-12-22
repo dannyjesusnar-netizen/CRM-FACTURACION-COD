@@ -106,6 +106,7 @@ const ACCIONES_POR_MODULO = {
     { key: 'metas', label: 'Metas de venta', grupo: 'Personal' },
     { key: 'descuentos', label: 'Descuentos', grupo: 'Ventas' },
     { key: 'metodos_pago', label: 'Métodos de pago', grupo: 'Ventas' },
+    { key: 'limite_credito', label: 'Límite de venta al crédito (abonado), por categoría y por persona', grupo: 'Ventas' },
     { key: 'tipos_inventario', label: 'Tipos de Inventario', grupo: 'Inventario' },
     { key: 'importador', label: 'Importador de Datos Masivos', grupo: 'Datos' },
     { key: 'exportador', label: 'Exportador de Datos Masivos', grupo: 'Datos' },

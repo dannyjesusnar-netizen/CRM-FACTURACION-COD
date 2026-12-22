@@ -1,13 +1,19 @@
 const express = require('express');
 const db = require('../db');
-const { requireAuth, requireGerencia } = require('../middleware/auth');
-const { tieneAccion } = require('../utils/permisos');
+const { requireAuth } = require('../middleware/auth');
+const { tieneAccion, requireAccionConfiguracion } = require('../utils/permisos');
 const { round2 } = require('../utils/cajaCalculos');
 const { hoyPeru } = require('../utils/fechas');
 const { CATEGORIAS, deudaPendienteDe, limiteDe, inicioMesPeru, ajusteDeudaEsteMesDe, mesActual } = require('../utils/limitesAbonado');
 
 const router = express.Router();
 router.use(requireAuth);
+
+// Configurar los topes (por categoría o por persona) — antes exclusivo de
+// Gerencia a secas; ahora delegable desde Configuración → Roles →
+// Configuración → "Límite de venta al crédito" (mismo patrón que
+// 'metodos_pago'/'series'/etc., ver ACCIONES_POR_MODULO.configuracion).
+const requireLimiteCredito = requireAccionConfiguracion('limite_credito');
 
 // Mismo candado que Cuentas por Cobrar en invoices.js/notasVenta.js: ver y
 // cobrar un ajuste manual de deuda (ver /ajustes/deudas más abajo) es parte
@@ -77,10 +83,9 @@ router.get('/', (req, res) => {
 
 // PUT /api/limites-abonado { categoria_staff, monto_maximo } -> crea o
 // reemplaza el tope de una categoría. monto_maximo null/vacío = quita el
-// tope (deja a esa categoría sin límite). Exclusivo de Gerencia ("el
-// administrador"), igual que el resto de ajustes de negocio en
-// Configuración.
-router.put('/', requireGerencia, (req, res) => {
+// tope (deja a esa categoría sin límite). Requiere el permiso
+// 'limite_credito' (Configuración → Roles → Configuración).
+router.put('/', requireLimiteCredito, (req, res) => {
   const { categoria_staff, monto_maximo } = req.body || {};
   if (!CATEGORIAS.includes(categoria_staff)) {
     return res.status(400).json({ error: 'categoria_staff inválida. Use trainer, supervisor o vendedor.' });
@@ -105,9 +110,9 @@ router.put('/', requireGerencia, (req, res) => {
 // categoría, sede, deuda pendiente de este mes, el tope heredado de su
 // categoría y su excepción individual si Gerencia le puso una (ver
 // limites_abonado_usuario) — para la lista de "Límite por persona" de
-// Configuración. Exclusivo de Gerencia: muestra deuda de cada empleado por
-// nombre.
-router.get('/personas', requireGerencia, (req, res) => {
+// Configuración. Requiere 'limite_credito': muestra deuda de cada empleado
+// por nombre.
+router.get('/personas', requireLimiteCredito, (req, res) => {
   const { q } = req.query;
   let sql = `
     SELECT u.id, u.full_name, u.categoria_staff, s.nombre AS sucursal_nombre
@@ -146,8 +151,8 @@ router.get('/personas', requireGerencia, (req, res) => {
 // Cuentas por Cobrar) — cualquier cobro parcial que ya se le haya
 // registrado a un ajuste anterior deja de contar: es un monto nuevo.
 // Como la clave incluye el mes, deja de aplicar solo con que cambie el mes
-// (no hace falta borrarlo a mano). Exclusivo de Gerencia.
-router.put('/personas/:id/deuda-mes', requireGerencia, (req, res) => {
+// (no hace falta borrarlo a mano). Requiere 'limite_credito'.
+router.put('/personas/:id/deuda-mes', requireLimiteCredito, (req, res) => {
   const userId = Number(req.params.id);
   const persona = db.prepare(
     `SELECT id FROM users WHERE id = ? AND activo = 1 AND role != 'gerencia' AND categoria_staff IN ('trainer', 'supervisor', 'vendedor')`
@@ -246,8 +251,8 @@ router.post('/ajustes/:userId/cobros', requireRegistrarCobro, (req, res) => {
 // un rol aparte solo para quitarle el permiso de "Abonado" — ver
 // utils/limitesAbonado.js:validarLimiteAbonado, que ya bloquea cualquier
 // venta nueva en cuanto deudaTotal > limite, y 0 hace que cualquier saldo
-// nuevo, por mínimo que sea, dispare ese bloqueo). Exclusivo de Gerencia.
-router.put('/personas/:id', requireGerencia, (req, res) => {
+// nuevo, por mínimo que sea, dispare ese bloqueo). Requiere 'limite_credito'.
+router.put('/personas/:id', requireLimiteCredito, (req, res) => {
   const userId = Number(req.params.id);
   const persona = db.prepare(
     `SELECT id FROM users WHERE id = ? AND activo = 1 AND role != 'gerencia' AND categoria_staff IN ('trainer', 'supervisor', 'vendedor')`
